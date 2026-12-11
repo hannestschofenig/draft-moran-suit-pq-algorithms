@@ -2,7 +2,7 @@
 
 
 
-SUIT                                                            B. Moran
+Software Updates for Internet of Things                         B. Moran
 Internet-Draft                                               Arm Limited
 Intended status: Standards Track                           H. Tschofenig
 Expires: 14 June 2027                University of the Bundeswehr Munich
@@ -15,7 +15,7 @@ Expires: 14 June 2027                University of the Bundeswehr Munich
 
    Post-Quantum Cryptographic Algorithms for Internet of Things (IoT)
                             Firmware Updates
-                   draft-moran-suit-pq-algorithms-00
+                 draft-moran-suit-pq-algorithms-latest
 
 Abstract
 
@@ -38,6 +38,17 @@ Abstract
 
    This document updates draft-ietf-suit-mti and draft-ietf-suit-
    firmware-encryption.
+
+Discussion Venues
+
+   This note is to be removed before publishing as an RFC.
+
+   Discussion of this document takes place on the Software Updates for
+   Internet of Things Working Group mailing list (suit@ietf.org), which
+   is archived at https://mailarchive.ietf.org/arch/browse/suit.
+
+   Source for this draft and an issue tracker can be found at
+   https://github.com/hannestschofenig/draft-moran-suit-pq-algorithms.
 
 Status of This Memo
 
