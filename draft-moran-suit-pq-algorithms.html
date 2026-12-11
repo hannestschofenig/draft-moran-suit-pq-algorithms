@@ -1,0 +1,2951 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>Post-Quantum Cryptographic Algorithms for Internet of Things (IoT) Firmware Updates</title>
+<meta content="Brendan Moran" name="author">
+<meta content="Hannes Tschofenig" name="author">
+<meta content="Michael Richardson" name="author">
+<meta content="Russ Housley" name="author">
+<meta content="
+       The Software Updates for Internet of Things (SUIT) manifest relies on
+digital signatures to authenticate firmware and, optionally, on public
+key cryptography to distribute the keys that protect the confidentiality
+of firmware images. Most of the algorithm profiles defined for SUIT use
+elliptic curve cryptography. 
+       This document defines SUIT algorithm profiles that use post-quantum and
+post-quantum/traditional hybrid algorithms. The profiles authenticate
+manifests with the Module-Lattice-Based Digital Signature Algorithm
+(ML-DSA), with a composite of ML-DSA and the Elliptic Curve Digital
+Signature Algorithm (ECDSA), or with the Stateless Hash-Based Digital
+Signature Algorithm (SLH-DSA). They distribute content keys using
+Hybrid Public Key Encryption (HPKE) with the Module-Lattice-Based
+Key-Encapsulation Mechanism (ML-KEM). This document also specifies
+HPKE as a content key distribution method for encrypted SUIT payloads. 
+       This document updates draft-ietf-suit-mti and
+draft-ietf-suit-firmware-encryption. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="SUIT" name="keyword">
+<meta content="firmware update" name="keyword">
+<meta content="post-quantum cryptography" name="keyword">
+<meta content="ML-DSA" name="keyword">
+<meta content="SLH-DSA" name="keyword">
+<meta content="ML-KEM" name="keyword">
+<meta content="HPKE" name="keyword">
+<meta content="draft-moran-suit-pq-algorithms-00" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.2.1
+    natsort 8.4.0
+    platformdirs 4.14.9
+    pycountry 24.6.1
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
+-->
+<link href="draft-moran-suit-pq-algorithms.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local('Lora SemiBold'), local('Lora-SemiBold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-semibold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light dark;
+  --background-color: #fff;
+  --text-color: #222;
+  --title-color: #191919;
+  --link-color: #2a6496;
+  --highlight-color: #f9f9f9;
+  --line-color: #eee;
+  --pilcrow-weak: #ddd;
+  --pilcrow-strong: #bbb;
+  --small-font-size: 14.5px;
+  --font-mono: 'Oxygen Mono', monospace;
+  --font-title: "Sofia Sans Semi Condensed", sans-serif;
+  scrollbar-color: #bbb #eee;
+}
+body {
+  max-width: 600px;
+  margin: 75px auto;
+  padding: 0 5px;
+  color: var(--text-color);
+  background-color: var(--background-color);
+  font: 16px/22px "Lora", serif;
+  scroll-behavior: smooth;
+}
+
+.ears {
+  display: none;
+}
+
+/* headings */
+section {
+  clear: both;
+}
+.section-number {
+  padding-right: 0.5em;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-title);
+  font-weight: 680;
+  margin: 0.8em 0 0.3em;
+  font-size-adjust: 0.5;
+  color: var(--title-color);
+}
+h1 {
+  &#title {
+    font-size: 32px;
+    line-height: 40px;
+    clear: both;
+    margin: 1.5em 0 0.2em;
+  }
+  &#rfcnum {
+    margin: 1.5em 0 0.2em;
+    & + h1#title {
+      margin: 0.2em 0;
+    }
+  }
+}
+
+h1, h2, h3 {
+  font-size: 22px;
+  line-height: 27px;
+}
+h4, h5, h6 {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* general structure */
+.author {
+  padding-bottom: 0.3em;
+  vertical-align: top;
+}
+#abstract+p {
+  font-size: 18px;
+  line-height: 24px;
+  & code, & samp, & tt {
+    font-size: 16px;
+    line-height: 0;
+  }
+}
+
+p {
+  padding: 0;
+  margin: 0.5em 0;
+  text-align: left;
+}
+div {
+  margin: 0;
+}
+.alignRight {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    margin: 0;
+    float: right;
+    clear: both;
+  }
+  & > *:nth-child(2) {
+    clear: both;
+    display: block;
+    border: none;
+  }
+}
+svg {
+  display: block;
+  /* font-family isn't space-separated, but =~ will have to do */
+  &[font-family~="monospace" i], & [font-family~="monospace" i] {
+    font-family: var(--font-mono);
+  }
+}
+.alignCenter {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    /* this isn't optimal, but it's an existence proof.  PrinceXML doesn't
+       support flexbox yet.
+    */
+    display: table;
+    margin: 0 auto;
+  }
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 0.5em 2em;
+  & :is(ol, ul) {
+    margin-left: 1em;
+  }
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+  & li {
+    margin-top: 0.5em;
+  }
+}
+:is(ul, ol).compact, .ulCompact, .olCompact {
+  margin: 0 0 0 2em;
+  & li {
+    margin: 0;
+    & :first-child { margin-top: 0; }
+    & :last-child { margin-bottom: 0; }
+  }
+}
+
+/* definition lists */
+dl {
+  clear: left;
+  --indent: 3ch;
+  /* --indent: attr(indent ch); not supported in any browser, but we can dream */
+  &.olPercent {
+    --indent: 5ch;
+    & > dt {
+      min-width: calc(var(--indent) - 2ch);
+      float: none;
+    }
+  }
+
+  dl > dd > & {
+    margin-top: 0.5em;
+    margin-bottom: 0;
+  }
+
+  &:not(.dlNewline) > dt {
+    float: left;
+    margin-right: 2ch;
+    min-width: 8ch;
+  }
+  & > dd {
+    margin-bottom: .8em;
+    margin-left: var(--indent) !important; /* stupid element overrides */
+    min-height: 2ex;
+  }
+}
+:is(dl.compact, .dlCompact) > dd {
+  margin-bottom: 0;
+  & > :is(:first-child, .break:first-child + *) {
+    margin-top: 0;
+  }
+  & > :is(:last-child) {
+    margin-bottom: 0;
+  }
+}
+:is(dd, span).break {
+  display: none;
+}
+
+/* links */
+a {
+  text-decoration: none;
+  &[href] {
+    color: var(--link-color);
+    &:hover { text-decoration: underline; }
+    &.selfRef {
+      color: var(--text-color);
+      &:hover {
+        text-decoration: none;
+        background-color: var(--highlight-color);
+      }
+    }
+  }
+}
+.iref + a[href].internal {
+  color: var(--text-color);
+}
+a.xref:is(.cite, .auto), :is(#status-of-memo, #copyright) a {
+  white-space: nowrap;
+}
+
+/* Figures */
+tt, code, pre {
+  background-color: var(--highlight-color);
+  font: 14px/22px var(--font-mono);
+}
+tt, code {
+  /* changing the font for inline elements leads to different ascender
+     and descender heights; as we want to retain baseline alignment,
+     remove leading to avoid altering the final height of lines
+     note: this fails if these blocks take an entire line,
+     a different solution would be great */
+  line-height: 0;
+}
+:is(h1, h2, h3, h4, h5, h6) :is(tt, code) {
+  font-size: 84%;
+}
+pre {
+  border: 1px solid var(--line-color);
+  font-size: 13.5px;
+  line-height: 16px;
+  letter-spacing: -0.2px;
+  margin: 5px;
+  padding: 5px;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0.5em 0;
+  padding: 0;
+  & blockquote {
+    margin: 0.8em 0.4em 0.4em;
+  }
+}
+figcaption, caption {
+  font-style: italic;
+  margin: 0.5em 1.5em;
+  text-align: left;
+  caption-side: bottom;
+}
+@media screen {
+  /* Auto-collapse boilerplate. */
+  :is(#status-of-memo, #copyright) {
+    & p {
+      margin: -2px 0;
+      max-height: 0;
+      transition: max-height 2s ease, margin 0.5s ease 0.5s;
+      overflow: hidden;
+    }
+    &:hover p,
+    & h2:target ~ p {
+      margin: 0.5em 0;
+      max-height: 500px;
+      overflow: auto;
+    }
+  }
+  pre, svg {
+    display: inline-block;
+    /* In the horizontal direction, sometimes people make over-sized figures.
+       Scrollbars for those is therefore necessary: auto adds them as necessary..
+       In the vertical direction, the line-height can combine with the font
+       asender/descender height to produce scrollbars: hidden avoids that. */
+    overflow: auto hidden;
+  }
+  pre {
+    max-width: 100%;
+    width: calc(100% - 22px - 1em);
+  }
+  svg {
+    max-width: calc(100% - 22px - 1em);
+  }
+  figure pre {
+    display: block;
+    width: calc(100% - 25px);
+  }
+  :is(pre, svg) + .pilcrow {
+    display: inline-block;
+    vertical-align: text-bottom;
+    padding-bottom: 8px;
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 0 2em;
+  font-style: italic;
+}
+blockquote {
+  margin: 1em 0;
+  border-left: 2px var(--pilcrow-strong) solid;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+
+/* tables */
+table {
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  &.right { margin-left: auto; }
+  &.center { margin-left: auto; margin-right: auto; }
+  &.left { margin-right: auto; }
+  & .text-left { text-align: left; }
+  & .text-center { text-align: center; }
+  & .text-right { text-align: right; }
+  & caption {
+    margin: 0;
+    padding: 3px 0 3px 1em;
+  }
+  & p { margin: 0; }
+}
+
+thead, tbody {
+  border: 1px solid var(--line-color);
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 5px 10px;
+}
+th {
+  background-color: var(--line-color);
+}
+:is(tr:nth-child(2n), thead+tbody > tr:nth-child(2n+1)) > td {
+  background-color: var(--background-color);
+}
+:is(tr:nth-child(2n+1), thead+tbody > tr:nth-child(2n)) > td {
+  background-color: var(--highlight-color);
+}
+
+/* pilcrow */
+a.pilcrow {
+  margin-left: 3px;
+  opacity: 0.2;
+  user-select: none;
+  &[href] {
+    color: var(--pilcrow-weak);
+    &:hover { text-decoration: none; }
+  }
+  @media not print {
+    :hover > &, &:focus {
+      opacity: 1;
+    }
+    &[href]:hover {
+      color: var(--pilcrow-strong);
+      background-color: transparent;
+    }
+  }
+  @media print {
+    display: none;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid var(--line-color);
+}
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: 600;
+  font-size: var(--small-font-size);
+}
+.role {
+  font-variant: all-small-caps;
+}
+sub, sup {
+  line-height: 1;
+  font-size: 80%;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: var(--small-font-size);
+  line-height: 18px;
+  --identifier-width: 15ch;
+  & dt {
+    width: var(--identifier-width);
+    min-width: var(--identifier-width);
+    clear: left;
+    float: left;
+    text-align: right;
+    margin-right: 1ch;
+  }
+  & dd {
+    margin: 0;
+    margin-left: calc(1em + var(--identifier-width)) !important;
+    min-width: 5em;
+  }
+  & .authors {
+    & .author {
+      display: inline-block;
+      margin-right: 1.5em;
+    }
+    & .org {
+      font-style: italic;
+    }
+  }
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #999;
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+  & .prepared {
+    float: right;
+  }
+}
+
+/* table of contents */
+#toc {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+
+  & nav {
+    & ul {
+      margin: 0 0.5em 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    & li {
+      line-height: 1.3em;
+      margin: 2px 0;
+      padding-left: 1.2em;
+      text-indent: -1.2em;
+    }
+  }
+  & a.xref {
+    white-space: normal;
+  }
+}
+
+.references {
+  & > dt {
+    text-align: right;
+    font-weight: bold;
+    min-width: 10ch;
+    margin-right: 1.5ch;
+    &:target::before {
+      content: "⇒";
+      margin: 0 10px 0 -25px;
+    }
+  }
+  & > dd {
+    margin-left: 12ch !important;
+    overflow: visible;
+    & .refInstance {
+      margin-bottom: 0.8em;
+    }
+    & .ascii {
+      margin-bottom: 0.25em;
+    }
+  }
+}
+
+#rfc\.index\.index + ul {
+  margin-left: 0;
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  max-width: 20em;
+  margin: 1em auto 1em 0;
+
+  & .nameRole {
+    font-weight: 700;
+    margin-left: 0;
+  }
+  & .label {
+    margin: 0.5em 0;
+  }
+  & .type {
+    display: none;
+  }
+  & .alternative-contact {
+    margin: 0.5em 0 0.25em 0;
+  }
+  & .non-ascii {
+    margin: 0 0 0 2em;
+  }
+  & div.left {
+    text-align: left;
+  }
+  & div.right {
+    text-align: right;
+  }
+}
+
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+@media (min-width: 500px) {
+  #authors-addresses {
+    & > section {
+      column-count: 2;
+      column-gap: 20px;
+    }
+    & > section > h2 {
+      column-span: all;
+    }
+    /* hack for break-inside: avoid-column */
+    & address {
+      display: inline-block;
+      break-inside: avoid-column;
+    }
+  }
+}
+
+/* Comments */
+.rfcEditorRemove {
+  & p:first-of-type {
+    font-style: italic;
+  }
+}
+.cref {
+  background-color: rgba(249, 232, 105, 0.3);
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+
+@media screen {
+  #toc {
+    & nav {
+      font-family: var(--font-title);
+      font-weight: 360;
+      & > ul { margin-bottom: 2em; }
+      & ul {
+        margin: 0 0 0 4px;
+        & :is(p, li) {
+          margin: 2px 0;
+        }
+      }
+    }
+    & a.toplink {
+      float: right;
+    }
+  }
+}
+@media not screen {
+  #toc a.toplink {
+    display: none;
+  }
+}
+
+
+/* TOC layout for smaller screens */
+@media screen and (max-width: 929px) {
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 1px 0 0 0;
+    margin: 0;
+    border-bottom: 1px solid #ccc;
+    opacity: 0.6;
+    & h2 {
+      margin: 0;
+      padding: 2px 0 2px 6px;
+      padding-right: 1em;
+      font-size: 18px;
+      line-height: 24px;
+      min-width: 190px;
+      text-align: right;
+      background-color: #444;
+      color: white;
+      cursor: pointer;
+      &::before { /* css hamburger */
+        float: right;
+        position: relative;
+        width: 1em;
+        height: 1px;
+        left: -164px;
+        margin: 8px 0 0 0;
+        background: white none repeat scroll 0 0;
+        box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+        content: "";
+      }
+    }
+    & nav {
+      display: none;
+      background-color: var(--background-color);
+      padding: 0.5em 1em 1em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      height: calc(100vh - 48px);
+      border-left: 1px solid #ddd;
+    }
+    &.active {
+      opacity: 1;
+      & nav { display: block; }
+    }
+    /* Make the collapsed ToC header render white on gray also when it's a link */
+    & h2 a,
+    & h2 a:is(:link, :focus, :hover),
+    & a.toplink,
+    & a.toplink:hover {
+      color: white;
+      background-color: #444;
+      text-decoration: none;
+    }
+    & a.toplink {
+      margin: 2px 0.5em 0;
+    }
+  }
+}
+
+/* TOC layout for wide screens */
+@media screen and (min-width: 930px) {
+  body {
+    padding-right: 360px;
+    padding-right: calc(min(180px + 20%, 500px));
+  }
+  #toc {
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    right: calc(50vw - 480px);
+    width: 312px;
+    margin: 0;
+    padding: 0;
+    z-index: 1;
+    & h2 {
+      margin: 0;
+      padding: 0.25em 1em 1em 0;
+    }
+    & nav {
+      display: block;
+      height: calc(90vh - 84px);
+      bottom: 0;
+      padding: 0.5em 0 2em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    & a.toplink {
+      margin: 8px 0.5em 0;
+    }
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc {
+    page-break-before: always;
+    border-top: none;
+    padding-top: 0;
+  }
+  #n-introduction {
+    page-break-before: always;
+  }
+  figure, pre, .vcard {
+    page-break-inside: avoid;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  :is(h2, h3, h4, h5, h6)+*, dd {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+}
+
+/* Dark mode. */
+@media (prefers-color-scheme: dark) {
+:root {
+  --background-color: #121212;
+  --text-color: #f0f0f0;
+  --title-color: #fff;
+  --link-color: #4da4f0;
+  --highlight-color: #282828;
+  --line-color: #444;
+  --pilcrow-weak: #444;
+  --pilcrow-strong: #666;
+  scrollbar-color: #777 #333;
+}
+}
+
+/* SVG Trick: a prefix match works because only black and white are allowed */
+svg {
+  & :is([stroke="black"], [stroke^="#000"]) {
+    stroke: var(--text-color);
+  }
+  & :is([stroke="white"], [stroke^="#fff"]) {
+    stroke: var(--background-color);
+  }
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
+    fill: var(--text-color);
+  }
+  & :is([fill="white"], [fill^="#fff"]) {
+    fill: var(--background-color);
+  }
+}
+</style>
+
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">PQ Algorithms for SUIT</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Moran, et al.</td>
+<td class="center">Expires 14 June 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">SUIT</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-moran-suit-pq-algorithms-00</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12-11" class="published">11 December 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Standards Track</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-06-14">14 June 2027</time></dd>
+<dt class="label-authors">Authors:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">B. Moran</div>
+<div class="org">Arm Limited</div>
+</div>
+<div class="author">
+      <div class="author-name">H. Tschofenig</div>
+<div class="org">University of the Bundeswehr Munich</div>
+</div>
+<div class="author">
+      <div class="author-name">M. Richardson</div>
+<div class="org">Sandelman Software Works</div>
+</div>
+<div class="author">
+      <div class="author-name">R. Housley</div>
+<div class="org">Vigil Security, LLC</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">Post-Quantum Cryptographic Algorithms for Internet of Things (IoT) Firmware Updates</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">The Software Updates for Internet of Things (SUIT) manifest relies on
+digital signatures to authenticate firmware and, optionally, on public
+key cryptography to distribute the keys that protect the confidentiality
+of firmware images. Most of the algorithm profiles defined for SUIT use
+elliptic curve cryptography.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-2">This document defines SUIT algorithm profiles that use post-quantum and
+post-quantum/traditional hybrid algorithms. The profiles authenticate
+manifests with the Module-Lattice-Based Digital Signature Algorithm
+(ML-DSA), with a composite of ML-DSA and the Elliptic Curve Digital
+Signature Algorithm (ECDSA), or with the Stateless Hash-Based Digital
+Signature Algorithm (SLH-DSA). They distribute content keys using
+Hybrid Public Key Encryption (HPKE) with the Module-Lattice-Based
+Key-Encapsulation Mechanism (ML-KEM). This document also specifies
+HPKE as a content key distribution method for encrypted SUIT payloads.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
+<p id="section-abstract-3">This document updates draft-ietf-suit-mti and
+draft-ietf-suit-firmware-encryption.<a href="#section-abstract-3" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 14 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1" class="keepWithNext"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-and-definitions" class="internal xref">Conventions and Definitions</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-algorithm-selection" class="internal xref">Algorithm Selection</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1" class="keepWithNext"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-cost-model-for-constrained-" class="internal xref">Cost Model for Constrained Recipients</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2">
+                <p id="section-toc.1-1.3.2.2.1"><a href="#section-3.2" class="auto internal xref">3.2</a>.  <a href="#name-authentication" class="internal xref">Authentication</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3">
+                <p id="section-toc.1-1.3.2.3.1"><a href="#section-3.3" class="auto internal xref">3.3</a>.  <a href="#name-content-key-distribution" class="internal xref">Content Key Distribution</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.4">
+                <p id="section-toc.1-1.3.2.4.1"><a href="#section-3.4" class="auto internal xref">3.4</a>.  <a href="#name-digest-and-content-encrypti" class="internal xref">Digest and Content Encryption</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-profiles" class="internal xref">Profiles</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-profile-suit-sha256-slhdsa1" class="internal xref">Profile suit-sha256-slhdsa128s-a256kw-a256ctr</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
+                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-profile-suit-sha384-mldsa87" class="internal xref">Profile suit-sha384-mldsa87es384-hpke10ke-a256gcm</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.3">
+                <p id="section-toc.1-1.4.2.3.1"><a href="#section-4.3" class="auto internal xref">4.3</a>.  <a href="#name-profile-suit-sha256-mldsa65" class="internal xref">Profile suit-sha256-mldsa65-hpke12ke-a128ctr</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.4">
+                <p id="section-toc.1-1.4.2.4.1"><a href="#section-4.4" class="auto internal xref">4.4</a>.  <a href="#name-profile-suit-sha384-mldsa87-" class="internal xref">Profile suit-sha384-mldsa87-hpke13ke-a256gcm</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.5">
+                <p id="section-toc.1-1.4.2.5.1"><a href="#section-4.5" class="auto internal xref">4.5</a>.  <a href="#name-unassigned-cose-algorithm-i" class="internal xref">Unassigned COSE Algorithm Identifiers</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-content-key-distribution-wi" class="internal xref">Content Key Distribution with HPKE</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-introduction-2" class="internal xref">Introduction</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-deployment-options" class="internal xref">Deployment Options</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.3">
+                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-the-cddl-of-suit_encryption" class="internal xref">The CDDL of SUIT_Encryption_Info for HPKE</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.4">
+                <p id="section-toc.1-1.5.2.4.1"><a href="#section-5.4" class="auto internal xref">5.4</a>.  <a href="#name-context-information" class="internal xref">Context Information</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.5">
+                <p id="section-toc.1-1.5.2.5.1"><a href="#section-5.5" class="auto internal xref">5.5</a>.  <a href="#name-keys" class="internal xref">Keys</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.6">
+                <p id="section-toc.1-1.5.2.6.1"><a href="#section-5.6" class="auto internal xref">5.6</a>.  <a href="#name-example" class="internal xref">Example</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-algorithms-under-developmen" class="internal xref">Algorithms Under Development</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-fn-dsa" class="internal xref">FN-DSA</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2">
+                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-hqc" class="internal xref">HQC</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-operational-considerations" class="internal xref">Operational Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.1">
+                <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-manifest-size" class="internal xref">Manifest Size</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2">
+                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-trust-anchors-and-transitio" class="internal xref">Trust Anchors and Transition</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.3">
+                <p id="section-toc.1-1.7.2.3.1"><a href="#section-7.3" class="auto internal xref">7.3</a>.  <a href="#name-hpke-private-keys-on-device" class="internal xref">HPKE Private Keys on Devices</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.1">
+                <p id="section-toc.1-1.8.2.1.1"><a href="#section-8.1" class="auto internal xref">8.1</a>.  <a href="#name-threats-addressed" class="internal xref">Threats Addressed</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.2">
+                <p id="section-toc.1-1.8.2.2.1"><a href="#section-8.2" class="auto internal xref">8.2</a>.  <a href="#name-advances-in-cryptanalysis" class="internal xref">Advances in Cryptanalysis</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.3">
+                <p id="section-toc.1-1.8.2.3.1"><a href="#section-8.3" class="auto internal xref">8.3</a>.  <a href="#name-choice-between-pq-t-hybrid-" class="internal xref">Choice between PQ/T Hybrid and Post-Quantum Profiles</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.4">
+                <p id="section-toc.1-1.8.2.4.1"><a href="#section-8.4" class="auto internal xref">8.4</a>.  <a href="#name-security-levels" class="internal xref">Security Levels</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.5">
+                <p id="section-toc.1-1.8.2.5.1"><a href="#section-8.5" class="auto internal xref">8.5</a>.  <a href="#name-side-channels-and-fault-inj" class="internal xref">Side Channels and Fault Injection</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.6">
+                <p id="section-toc.1-1.8.2.6.1"><a href="#section-8.6" class="auto internal xref">8.6</a>.  <a href="#name-sender-authentication" class="internal xref">Sender Authentication</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.1">
+                <p id="section-toc.1-1.9.2.1.1"><a href="#section-9.1" class="auto internal xref">9.1</a>.  <a href="#name-profile-suit-sha256-slhdsa12" class="internal xref">Profile: suit-sha256-slhdsa128s-a256kw-a256ctr</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.2">
+                <p id="section-toc.1-1.9.2.2.1"><a href="#section-9.2" class="auto internal xref">9.2</a>.  <a href="#name-profile-suit-sha384-mldsa87e" class="internal xref">Profile: suit-sha384-mldsa87es384-hpke10ke-a256gcm</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.3">
+                <p id="section-toc.1-1.9.2.3.1"><a href="#section-9.3" class="auto internal xref">9.3</a>.  <a href="#name-profile-suit-sha256-mldsa65-" class="internal xref">Profile: suit-sha256-mldsa65-hpke12ke-a128ctr</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.4">
+                <p id="section-toc.1-1.9.2.4.1"><a href="#section-9.4" class="auto internal xref">9.4</a>.  <a href="#name-profile-suit-sha384-mldsa87-h" class="internal xref">Profile: suit-sha384-mldsa87-hpke13ke-a256gcm</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1">
+                <p id="section-toc.1-1.10.2.1.1"><a href="#section-10.1" class="auto internal xref">10.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.2">
+                <p id="section-toc.1-1.10.2.2.1"><a href="#section-10.2" class="auto internal xref">10.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-cddl" class="internal xref">CDDL</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-open-issues" class="internal xref">Open Issues</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="introduction">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">The Software Updates for Internet of Things (SUIT) manifest
+<span>[<a href="#I-D.ietf-suit-manifest" class="cite xref">I-D.ietf-suit-manifest</a>]</span> describes how firmware and software is
+fetched, verified, decrypted, and installed on constrained devices.
+<span>[<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span> defines algorithm profiles, which are sets of
+CBOR Object Signing and Encryption (COSE) algorithms that authors and
+recipients of manifests use, and
+<span>[<a href="#I-D.ietf-suit-firmware-encryption" class="cite xref">I-D.ietf-suit-firmware-encryption</a>]</span> defines how payloads are
+encrypted and how the content-encryption key (CEK) is distributed.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">Most of the profiles in <span>[<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span> authenticate the
+manifest with the Elliptic Curve Digital Signature Algorithm (ECDSA)
+or the Edwards-curve Digital Signature Algorithm (EdDSA) and
+distribute the CEK with Ephemeral-Static Diffie-Hellman (ES-DH). None
+of the profiles offers a stateless post-quantum signature algorithm or
+a post-quantum public-key-based content key distribution method. The
+US National Institute of Standards and Technology (NIST) intends to
+deprecate these traditional algorithms after 2030 and to disallow them
+after 2035 <span>[<a href="#NISTIR8547" class="cite xref">NISTIR8547</a>]</span>.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">The transition is no longer paced by progress in quantum computing
+alone. In December 2026, US government agencies stated that the
+latest artificial intelligence (AI) models are able to solve
+previously unsolved mathematical problems, that discoveries affecting
+the security of some cryptography currently in use have been
+disclosed, and that the upgrade of digital infrastructure needs to be
+accelerated <span>[<a href="#JOINT-STATEMENT" class="cite xref">JOINT-STATEMENT</a>]</span>. Advances in cryptanalysis can affect
+post-quantum algorithms as well as traditional ones (see <a href="#cryptanalysis" class="auto internal xref">Section 8.2</a>).<a href="#section-1-3" class="pilcrow">¶</a></p>
+<p id="section-1-4">Firmware update has properties that make the transition to
+post-quantum cryptography more urgent than for many other protocols:<a href="#section-1-4" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1-5.1">
+          <p id="section-1-5.1.1">Internet of Things (IoT) devices remain in service for ten years and
+longer.<a href="#section-1-5.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-5.2">
+          <p id="section-1-5.2.1">The first-stage bootloader, which is part of the root of trust, is
+typically located in ROM or in write-protected memory and cannot be
+replaced in the field. The trust anchor it uses can often be
+replaced: many microcontrollers hold the hashes of several public
+keys in one-time-programmable memory and allow a key to be revoked
+in favor of the next one. This changes the key but not
+the signature algorithms that the immutable code implements. Those
+are fixed at manufacturing time for the lifetime of the device.
+<span>[<a href="#NISTIR8547" class="cite xref">NISTIR8547</a>]</span> notes for this case that devices need to be designed
+to require quantum-resistant signatures if they may still be in use
+when a cryptographically relevant quantum computer (CRQC) becomes
+available.<a href="#section-1-5.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-5.3">
+          <p id="section-1-5.3.1">An attacker who can forge a firmware signature gains full control
+over a device.<a href="#section-1-5.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-5.4">
+          <p id="section-1-5.4.1">Encrypted firmware images that are distributed today using ES-DH can
+be recorded and decrypted once a CRQC is available.<a href="#section-1-5.4.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-1-6">This document<a href="#section-1-6" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1-7.1">
+          <p id="section-1-7.1.1">defines four additional algorithm profiles for the "COSE SUIT
+Algorithm Profiles" registry established by <span>[<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span>
+(<a href="#profiles" class="auto internal xref">Section 4</a>),<a href="#section-1-7.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-7.2">
+          <p id="section-1-7.2.1">adds Hybrid Public Key Encryption (HPKE) as a third content key
+distribution method to those defined in
+<span>[<a href="#I-D.ietf-suit-firmware-encryption" class="cite xref">I-D.ietf-suit-firmware-encryption</a>]</span> (<a href="#hpke" class="auto internal xref">Section 5</a>), and<a href="#section-1-7.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-7.3">
+          <p id="section-1-7.3.1">describes the status of post-quantum algorithms that are of interest
+for firmware update but are not yet ready for inclusion in a profile
+(<a href="#future" class="auto internal xref">Section 6</a>).<a href="#section-1-7.3.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-1-8">The new profiles authenticate manifests with the Module-Lattice-Based
+Digital Signature Algorithm (ML-DSA) <span>[<a href="#FIPS204" class="cite xref">FIPS204</a>]</span>, with a composite of
+ML-DSA and ECDSA, or with the Stateless Hash-Based Digital Signature
+Algorithm (SLH-DSA) <span>[<a href="#FIPS205" class="cite xref">FIPS205</a>]</span>. Three of them distribute the CEK
+using HPKE with the Module-Lattice-Based Key-Encapsulation Mechanism
+(ML-KEM) <span>[<a href="#FIPS203" class="cite xref">FIPS203</a>]</span>. The profiles defined in <span>[<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span>
+remain unchanged.<a href="#section-1-8" class="pilcrow">¶</a></p>
+<p id="section-1-9">This document does not define profiles that use P-256, Curve25519 or
+EdDSA. <span>[<a href="#NSA-PQC" class="cite xref">NSA-PQC</a>]</span> lists elliptic curves other than P-384 and P-521,
+and EdDSA, among the algorithms that are approved in neither version
+of the Commercial National Security Algorithm (CNSA) suite and that
+organizations are asked to identify and replace. The one profile that
+retains a traditional component therefore uses P-384.<a href="#section-1-9" class="pilcrow">¶</a></p>
+<p id="section-1-10"><span class="cref" id="updates">Editor's note: <span>[<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span> and
+<span>[<a href="#I-D.ietf-suit-firmware-encryption" class="cite xref">I-D.ietf-suit-firmware-encryption</a>]</span> are in the RFC Editor queue.
+The "Updates" header will be added once RFC numbers have been
+assigned.</span><a href="#section-1-10" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="conventions-and-definitions">
+<section id="section-2">
+      <h2 id="name-conventions-and-definitions">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-conventions-and-definitions" class="section-name selfRef">Conventions and Definitions</a>
+      </h2>
+<p id="section-2-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>", "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
+"<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be interpreted as
+described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they
+appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<p id="section-2-2">This document uses the terms "post-quantum algorithm", "traditional
+algorithm", "post-quantum/traditional (PQ/T) hybrid scheme" and
+"composite" as defined in
+<span>[<a href="#RFC9794" class="cite xref">RFC9794</a>]</span>.<a href="#section-2-2" class="pilcrow">¶</a></p>
+<p id="section-2-3">The terms "Author", "Recipient", and "Manifest" are defined in
+<span>[<a href="#I-D.ietf-suit-manifest" class="cite xref">I-D.ietf-suit-manifest</a>]</span>.<a href="#section-2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="selection">
+<section id="section-3">
+      <h2 id="name-algorithm-selection">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-algorithm-selection" class="section-name selfRef">Algorithm Selection</a>
+      </h2>
+<div id="cost-model-for-constrained-recipients">
+<section id="section-3.1">
+        <h3 id="name-cost-model-for-constrained-">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-cost-model-for-constrained-" class="section-name selfRef">Cost Model for Constrained Recipients</a>
+        </h3>
+<p id="section-3.1-1">A SUIT recipient verifies signatures and, where a key encapsulation
+mechanism (KEM) is used to distribute the CEK, decapsulates it. It
+never creates signatures and never encapsulates. Signing
+and encapsulation take place at the author or the distribution system,
+where resources are plentiful. The cost of an algorithm for a
+recipient is therefore determined by:<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.1-2.1">
+            <p id="section-3.1-2.1.1">the size of the signature, which is carried in the manifest envelope
+and has to be transported to, and often stored on, the device;<a href="#section-3.1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.1-2.2">
+            <p id="section-3.1-2.2.1">the size of the public key used as a trust anchor. Space in
+one-time-programmable memory is scarce, and microcontrollers
+typically store only a hash of the public key there. The public key
+itself is then stored elsewhere on the device or delivered with the
+update, where its size adds to that of the signature;<a href="#section-3.1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.1-2.3">
+            <p id="section-3.1-2.3.1">the code size and RAM needed for signature verification and for KEM
+decapsulation; and<a href="#section-3.1-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.1-2.4">
+            <p id="section-3.1-2.4.1">the hash functions required. Most microcontrollers with
+cryptographic hardware accelerate SHA-256, whereas acceleration for
+SHA-3 and SHAKE is available only on some recent devices. ML-DSA and
+ML-KEM use SHAKE internally, so on most devices this part of their
+computation runs in software.<a href="#section-3.1-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-3.1-3"><a href="#sig-sizes" class="auto internal xref">Table 1</a> lists the public key and signature sizes of the signature
+algorithms discussed in this document. ECDSA with P-384 is included
+for comparison.<a href="#section-3.1-3" class="pilcrow">¶</a></p>
+<span id="name-public-key-and-signature-si"></span><div id="sig-sizes">
+<table class="center" id="table-1">
+          <caption>
+<a href="#table-1" class="selfRef">Table 1</a>:
+<a href="#name-public-key-and-signature-si" class="selfRef">Public Key and Signature Sizes in Bytes</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Algorithm</th>
+              <th class="text-right" rowspan="1" colspan="1">Public Key</th>
+              <th class="text-right" rowspan="1" colspan="1">Signature</th>
+              <th class="text-left" rowspan="1" colspan="1">Defined in</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">ESP384</td>
+              <td class="text-right" rowspan="1" colspan="1">96</td>
+              <td class="text-right" rowspan="1" colspan="1">96</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#RFC9053" class="cite xref">RFC9053</a>]</span>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">SLH-DSA-SHA2-128s</td>
+              <td class="text-right" rowspan="1" colspan="1">32</td>
+              <td class="text-right" rowspan="1" colspan="1">7,856</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#FIPS205" class="cite xref">FIPS205</a>]</span>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">SLH-DSA-SHA2-256s</td>
+              <td class="text-right" rowspan="1" colspan="1">64</td>
+              <td class="text-right" rowspan="1" colspan="1">29,792</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#FIPS205" class="cite xref">FIPS205</a>]</span>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">ML-DSA-44</td>
+              <td class="text-right" rowspan="1" colspan="1">1,312</td>
+              <td class="text-right" rowspan="1" colspan="1">2,420</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#FIPS204" class="cite xref">FIPS204</a>]</span>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">ML-DSA-65</td>
+              <td class="text-right" rowspan="1" colspan="1">1,952</td>
+              <td class="text-right" rowspan="1" colspan="1">3,309</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#FIPS204" class="cite xref">FIPS204</a>]</span>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">ML-DSA-87</td>
+              <td class="text-right" rowspan="1" colspan="1">2,592</td>
+              <td class="text-right" rowspan="1" colspan="1">4,627</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#FIPS204" class="cite xref">FIPS204</a>]</span>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">ML-DSA-87-ES384</td>
+              <td class="text-right" rowspan="1" colspan="1">2,689</td>
+              <td class="text-right" rowspan="1" colspan="1">≤ 4,731</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#I-D.ietf-jose-pq-composite-sigs" class="cite xref">I-D.ietf-jose-pq-composite-sigs</a>]</span>
+</td>
+            </tr>
+          </tbody>
+        </table>
+</div>
+<p id="section-3.1-5"><a href="#kem-sizes" class="auto internal xref">Table 2</a> lists the sizes relevant for content key distribution.
+The encapsulated key is carried in the manifest once per recipient.<a href="#section-3.1-5" class="pilcrow">¶</a></p>
+<span id="name-hpke-kem-public-key-and-enc"></span><div id="kem-sizes">
+<table class="center" id="table-2">
+          <caption>
+<a href="#table-2" class="selfRef">Table 2</a>:
+<a href="#name-hpke-kem-public-key-and-enc" class="selfRef">HPKE KEM Public Key and Encapsulated Key Sizes in Bytes</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">KEM</th>
+              <th class="text-right" rowspan="1" colspan="1">Public Key</th>
+              <th class="text-right" rowspan="1" colspan="1">Encapsulated Key</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">DHKEM(P-384)</td>
+              <td class="text-right" rowspan="1" colspan="1">97</td>
+              <td class="text-right" rowspan="1" colspan="1">97</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">ML-KEM-512</td>
+              <td class="text-right" rowspan="1" colspan="1">800</td>
+              <td class="text-right" rowspan="1" colspan="1">768</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">ML-KEM-768</td>
+              <td class="text-right" rowspan="1" colspan="1">1,184</td>
+              <td class="text-right" rowspan="1" colspan="1">1,088</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">ML-KEM-1024</td>
+              <td class="text-right" rowspan="1" colspan="1">1,568</td>
+              <td class="text-right" rowspan="1" colspan="1">1,568</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">MLKEM1024-P384</td>
+              <td class="text-right" rowspan="1" colspan="1">1,665</td>
+              <td class="text-right" rowspan="1" colspan="1">1,665</td>
+            </tr>
+          </tbody>
+        </table>
+</div>
+</section>
+</div>
+<div id="authentication">
+<section id="section-3.2">
+        <h3 id="name-authentication">
+<a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-authentication" class="section-name selfRef">Authentication</a>
+        </h3>
+<p id="section-3.2-1">Three kinds of signature algorithm are used in the profiles of this
+document:<a href="#section-3.2-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.2-2">
+          <dt id="section-3.2-2.1">SLH-DSA:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.2-2.2">
+            <p id="section-3.2-2.2.1">The security of SLH-DSA <span>[<a href="#FIPS205" class="cite xref">FIPS205</a>]</span> relies only on the properties of
+the underlying hash function. This is the most conservative choice
+available. Verification needs little more than the hash function
+that the recipient already implements for digest computation, and
+the signer does not have to maintain state. The price is a large
+signature.<a href="#section-3.2-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.2-2.3">ML-DSA:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.2-2.4">
+            <p id="section-3.2-2.4.1">ML-DSA <span>[<a href="#FIPS204" class="cite xref">FIPS204</a>]</span> offers moderate signature and key sizes and fast
+verification. Its security relies on the hardness of problems over
+module lattices, which have been studied for a shorter time than
+hash functions or elliptic curves.<a href="#section-3.2-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.2-2.5">Composite ML-DSA with ECDSA:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.2-2.6">
+            <p id="section-3.2-2.6.1">A composite signature <span>[<a href="#I-D.ietf-jose-pq-composite-sigs" class="cite xref">I-D.ietf-jose-pq-composite-sigs</a>]</span> is valid
+only if both the ML-DSA and the ECDSA component verify. An attacker
+has to break both algorithms. This protects against a flaw in
+ML-DSA or its implementation for as long as no CRQC exists, at the
+cost of also carrying ECDSA verification code on the device. This
+document uses ECDSA with P-384 as the traditional component.<a href="#section-3.2-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-3.2-3">Which of these is appropriate depends on the deployment: on regulatory
+requirements, on the tolerance for large signatures, and on the
+confidence placed in lattice-based cryptography. This document
+therefore defines profiles for each of them instead of selecting one.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="content-key-distribution">
+<section id="section-3.3">
+        <h3 id="name-content-key-distribution">
+<a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-content-key-distribution" class="section-name selfRef">Content Key Distribution</a>
+        </h3>
+<p id="section-3.3-1">Advanced Encryption Standard (AES) Key Wrap with a pre-shared
+key-encryption key, as defined in
+<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-firmware-encryption-26#section-5.1" class="relref">Section 5.1</a> of [<a href="#I-D.ietf-suit-firmware-encryption" class="cite xref">I-D.ietf-suit-firmware-encryption</a>]</span>, is not affected
+by a CRQC in a way that requires a change of algorithm. Deployments
+that can provision symmetric keys to devices do not need the
+mechanisms defined in <a href="#hpke" class="auto internal xref">Section 5</a>.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
+<p id="section-3.3-2">For deployments that distribute the CEK using the public key of the
+recipient, this document uses ML-KEM <span>[<a href="#FIPS203" class="cite xref">FIPS203</a>]</span> through HPKE
+<span>[<a href="#I-D.ietf-cose-hpke" class="cite xref">I-D.ietf-cose-hpke</a>]</span> <span>[<a href="#I-D.ietf-cose-hpke-pq-pqt" class="cite xref">I-D.ietf-cose-hpke-pq-pqt</a>]</span>. The PQ/T hybrid
+profile uses a hybrid KEM that combines ML-KEM-1024 with Elliptic
+Curve Diffie-Hellman (ECDH) over P-384 so that the CEK remains confidential as long as one of the two
+components is secure.<a href="#section-3.3-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="digest-and-content-encryption">
+<section id="section-3.4">
+        <h3 id="name-digest-and-content-encrypti">
+<a href="#section-3.4" class="section-number selfRef">3.4. </a><a href="#name-digest-and-content-encrypti" class="section-name selfRef">Digest and Content Encryption</a>
+        </h3>
+<p id="section-3.4-1">The profiles in this document use the digest and content encryption
+algorithms already used by <span>[<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span>, including AES in
+counter mode (AES-CTR) <span>[<a href="#RFC9459" class="cite xref">RFC9459</a>]</span>, and add SHA-384 and AES-256-GCM
+for the two profiles that target NIST security category 5.<a href="#section-3.4-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="profiles">
+<section id="section-4">
+      <h2 id="name-profiles">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-profiles" class="section-name selfRef">Profiles</a>
+      </h2>
+<p id="section-4-1">Each profile consists of a digest algorithm, an authentication
+algorithm, a key exchange algorithm and an encryption algorithm, as
+described in <span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-mti-23#section-3" class="relref">Section 3</a> of [<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span>. The requirements on
+authors and recipients stated there apply to the profiles in this
+document:<a href="#section-4-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4-2.1">
+          <p id="section-4-2.1.1">Authors <span class="bcp14">MUST</span> implement all profiles with a status of 'MANDATORY' in
+<a href="#iana" class="auto internal xref">Section 9</a>.<a href="#section-4-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-4-2.2">
+          <p id="section-4-2.2.1">Recipients <span class="bcp14">MAY</span> choose which profile they implement. Recipients <span class="bcp14">MAY</span>
+choose not to implement encryption and the corresponding key
+exchange algorithm if they do not support encrypted payloads.<a href="#section-4-2.2.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-4-3">A recipient that is expected to remain in service when a CRQC may be
+available <span class="bcp14">SHOULD</span> implement at least one profile with a post-quantum
+or PQ/T hybrid authentication algorithm.<a href="#section-4-3" class="pilcrow">¶</a></p>
+<p id="section-4-4">Several of the COSE algorithm identifiers used below have not yet been
+assigned by IANA. They are referred to by name in this document; see
+<a href="#codepoints" class="auto internal xref">Section 4.5</a>.<a href="#section-4-4" class="pilcrow">¶</a></p>
+<div id="profile-slhdsa">
+<section id="section-4.1">
+        <h3 id="name-profile-suit-sha256-slhdsa1">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-profile-suit-sha256-slhdsa1" class="section-name selfRef">Profile suit-sha256-slhdsa128s-a256kw-a256ctr</a>
+        </h3>
+<p id="section-4.1-1">This profile uses the stateless hash-based signature algorithm
+SLH-DSA <span>[<a href="#FIPS205" class="cite xref">FIPS205</a>]</span> <span>[<a href="#I-D.ietf-cose-sphincs-plus" class="cite xref">I-D.ietf-cose-sphincs-plus</a>]</span> and distributes the
+CEK with AES Key Wrap. It uses neither lattice-based nor elliptic
+curve algorithms and is intended for deployments that want to rely on
+hash functions and AES alone.<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.1-2">SLH-DSA-SHA2-128s uses SHA-256 as its only hash function, which the
+recipient also uses for the digest.<a href="#section-4.1-2" class="pilcrow">¶</a></p>
+<table class="center" id="table-3">
+          <caption><a href="#table-3" class="selfRef">Table 3</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Algorithm Type</th>
+              <th class="text-left" rowspan="1" colspan="1">Algorithm</th>
+              <th class="text-left" rowspan="1" colspan="1">COSE Key</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Digest</td>
+              <td class="text-left" rowspan="1" colspan="1">SHA-256</td>
+              <td class="text-left" rowspan="1" colspan="1">-16</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Authentication</td>
+              <td class="text-left" rowspan="1" colspan="1">SLH-DSA-SHA2-128s</td>
+              <td class="text-left" rowspan="1" colspan="1">TBD</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Key Exchange</td>
+              <td class="text-left" rowspan="1" colspan="1">A256KW</td>
+              <td class="text-left" rowspan="1" colspan="1">-5</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Encryption</td>
+              <td class="text-left" rowspan="1" colspan="1">A256CTR</td>
+              <td class="text-left" rowspan="1" colspan="1">-65532</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+</div>
+<div id="profile-hybrid">
+<section id="section-4.2">
+        <h3 id="name-profile-suit-sha384-mldsa87">
+<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-profile-suit-sha384-mldsa87" class="section-name selfRef">Profile suit-sha384-mldsa87es384-hpke10ke-a256gcm</a>
+        </h3>
+<p id="section-4.2-1">This profile uses PQ/T hybrid algorithms. The manifest is
+authenticated with a composite signature of ML-DSA-87 and ECDSA with
+P-384. The CEK is distributed using HPKE with the MLKEM1024-P384
+hybrid KEM, and the payload is encrypted with an Authenticated
+Encryption with Associated Data (AEAD) cipher.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-4">
+          <caption><a href="#table-4" class="selfRef">Table 4</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Algorithm Type</th>
+              <th class="text-left" rowspan="1" colspan="1">Algorithm</th>
+              <th class="text-left" rowspan="1" colspan="1">COSE Key</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Digest</td>
+              <td class="text-left" rowspan="1" colspan="1">SHA-384</td>
+              <td class="text-left" rowspan="1" colspan="1">-43</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Authentication</td>
+              <td class="text-left" rowspan="1" colspan="1">ML-DSA-87-ES384</td>
+              <td class="text-left" rowspan="1" colspan="1">TBD</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Key Exchange</td>
+              <td class="text-left" rowspan="1" colspan="1">HPKE-10-KE</td>
+              <td class="text-left" rowspan="1" colspan="1">TBD</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Encryption</td>
+              <td class="text-left" rowspan="1" colspan="1">A256GCM</td>
+              <td class="text-left" rowspan="1" colspan="1">3</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+</div>
+<div id="profile-pq-light">
+<section id="section-4.3">
+        <h3 id="name-profile-suit-sha256-mldsa65">
+<a href="#section-4.3" class="section-number selfRef">4.3. </a><a href="#name-profile-suit-sha256-mldsa65" class="section-name selfRef">Profile suit-sha256-mldsa65-hpke12ke-a128ctr</a>
+        </h3>
+<p id="section-4.3-1">This profile uses only post-quantum asymmetric algorithms and is
+intended for constrained devices in deployments that do not want, or
+are not permitted, to use a traditional component. The CEK is
+distributed using HPKE with ML-KEM-768, the parameter set that
+<span>[<a href="#NISTIR8547" class="cite xref">NISTIR8547</a>]</span> recommends as the default.<a href="#section-4.3-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-5">
+          <caption><a href="#table-5" class="selfRef">Table 5</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Algorithm Type</th>
+              <th class="text-left" rowspan="1" colspan="1">Algorithm</th>
+              <th class="text-left" rowspan="1" colspan="1">COSE Key</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Digest</td>
+              <td class="text-left" rowspan="1" colspan="1">SHA-256</td>
+              <td class="text-left" rowspan="1" colspan="1">-16</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Authentication</td>
+              <td class="text-left" rowspan="1" colspan="1">ML-DSA-65</td>
+              <td class="text-left" rowspan="1" colspan="1">-49</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Key Exchange</td>
+              <td class="text-left" rowspan="1" colspan="1">HPKE-12-KE</td>
+              <td class="text-left" rowspan="1" colspan="1">TBD</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Encryption</td>
+              <td class="text-left" rowspan="1" colspan="1">A128CTR</td>
+              <td class="text-left" rowspan="1" colspan="1">-65534</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+</div>
+<div id="profile-pq-high">
+<section id="section-4.4">
+        <h3 id="name-profile-suit-sha384-mldsa87-">
+<a href="#section-4.4" class="section-number selfRef">4.4. </a><a href="#name-profile-suit-sha384-mldsa87-" class="section-name selfRef">Profile suit-sha384-mldsa87-hpke13ke-a256gcm</a>
+        </h3>
+<p id="section-4.4-1">This profile uses only post-quantum asymmetric algorithms at NIST
+security category 5. It combines ML-DSA-87, ML-KEM-1024, SHA-384 and
+AES-256, the algorithms that <span>[<a href="#CNSA2" class="cite xref">CNSA2</a>]</span> requires, and is intended for
+deployments with mandates that require the exclusive use of
+post-quantum algorithms at this level. See <a href="#open-issues" class="auto internal xref">Appendix B</a> for an open
+question regarding the key derivation function.<a href="#section-4.4-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-6">
+          <caption><a href="#table-6" class="selfRef">Table 6</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Algorithm Type</th>
+              <th class="text-left" rowspan="1" colspan="1">Algorithm</th>
+              <th class="text-left" rowspan="1" colspan="1">COSE Key</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Digest</td>
+              <td class="text-left" rowspan="1" colspan="1">SHA-384</td>
+              <td class="text-left" rowspan="1" colspan="1">-43</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Authentication</td>
+              <td class="text-left" rowspan="1" colspan="1">ML-DSA-87</td>
+              <td class="text-left" rowspan="1" colspan="1">-50</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Key Exchange</td>
+              <td class="text-left" rowspan="1" colspan="1">HPKE-13-KE</td>
+              <td class="text-left" rowspan="1" colspan="1">TBD</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Encryption</td>
+              <td class="text-left" rowspan="1" colspan="1">A256GCM</td>
+              <td class="text-left" rowspan="1" colspan="1">3</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+</div>
+<div id="codepoints">
+<section id="section-4.5">
+        <h3 id="name-unassigned-cose-algorithm-i">
+<a href="#section-4.5" class="section-number selfRef">4.5. </a><a href="#name-unassigned-cose-algorithm-i" class="section-name selfRef">Unassigned COSE Algorithm Identifiers</a>
+        </h3>
+<p id="section-4.5-1"><a href="#pending" class="auto internal xref">Table 7</a> lists the COSE algorithm identifiers used by the profiles
+above that have been requested but not yet assigned. The "Requested"
+column shows the value suggested by the defining document and is
+subject to change.<a href="#section-4.5-1" class="pilcrow">¶</a></p>
+<span id="name-requested-cose-algorithm-id"></span><div id="pending">
+<table class="center" id="table-7">
+          <caption>
+<a href="#table-7" class="selfRef">Table 7</a>:
+<a href="#name-requested-cose-algorithm-id" class="selfRef">Requested COSE Algorithm Identifiers</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Name</th>
+              <th class="text-left" rowspan="1" colspan="1">Requested</th>
+              <th class="text-left" rowspan="1" colspan="1">Defined in</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">SLH-DSA-SHA2-128s</td>
+              <td class="text-left" rowspan="1" colspan="1">-51</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#I-D.ietf-cose-sphincs-plus" class="cite xref">I-D.ietf-cose-sphincs-plus</a>]</span>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">ML-DSA-87-ES384</td>
+              <td class="text-left" rowspan="1" colspan="1">-57</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#I-D.ietf-jose-pq-composite-sigs" class="cite xref">I-D.ietf-jose-pq-composite-sigs</a>]</span>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">HPKE-10-KE</td>
+              <td class="text-left" rowspan="1" colspan="1">59</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#I-D.ietf-cose-hpke-pq-pqt" class="cite xref">I-D.ietf-cose-hpke-pq-pqt</a>]</span>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">HPKE-12-KE</td>
+              <td class="text-left" rowspan="1" colspan="1">63</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#I-D.ietf-cose-hpke-pq-pqt" class="cite xref">I-D.ietf-cose-hpke-pq-pqt</a>]</span>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">HPKE-13-KE</td>
+              <td class="text-left" rowspan="1" colspan="1">65</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <span>[<a href="#I-D.ietf-cose-hpke-pq-pqt" class="cite xref">I-D.ietf-cose-hpke-pq-pqt</a>]</span>
+</td>
+            </tr>
+          </tbody>
+        </table>
+</div>
+<p id="section-4.5-3"><span class="cref" id="clash">Editor's note: The value -51 requested for SLH-DSA-SHA2-128s
+has since been assigned to ESP384. The final value will differ.</span><a href="#section-4.5-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="hpke">
+<section id="section-5">
+      <h2 id="name-content-key-distribution-wi">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-content-key-distribution-wi" class="section-name selfRef">Content Key Distribution with HPKE</a>
+      </h2>
+<p id="section-5-1"><span>[<a href="#I-D.ietf-suit-firmware-encryption" class="cite xref">I-D.ietf-suit-firmware-encryption</a>]</span> defines two content key
+distribution methods: AES Key Wrap (AES-KW) and Ephemeral-Static
+Diffie-Hellman (ES-DH). This section adds HPKE as a third method. All
+other parts of <span>[<a href="#I-D.ietf-suit-firmware-encryption" class="cite xref">I-D.ietf-suit-firmware-encryption</a>]</span>, including the
+encryption info parameter, the directives, content encryption and the
+integrity checks on payloads, apply unchanged.<a href="#section-5-1" class="pilcrow">¶</a></p>
+<div id="introduction-1">
+<section id="section-5.1">
+        <h3 id="name-introduction-2">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-introduction-2" class="section-name selfRef">Introduction</a>
+        </h3>
+<p id="section-5.1-1">HPKE <span>[<a href="#I-D.ietf-hpke-hpke" class="cite xref">I-D.ietf-hpke-hpke</a>]</span> is a public key encryption scheme built
+from a KEM, a key derivation function and an AEAD cipher.
+<span>[<a href="#I-D.ietf-cose-hpke" class="cite xref">I-D.ietf-cose-hpke</a>]</span> defines two ways to use HPKE in COSE. This
+document uses the HPKE Key Encryption mode defined in
+<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-cose-hpke-27#section-3.3" class="relref">Section 3.3</a> of [<a href="#I-D.ietf-cose-hpke" class="cite xref">I-D.ietf-cose-hpke</a>]</span>. The HPKE Integrated Encryption
+mode <span class="bcp14">MUST NOT</span> be used for SUIT payload encryption, because it supports
+only a single recipient and requires the payload to be encrypted with
+the HPKE AEAD.<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<p id="section-5.1-2">HPKE Key Encryption uses the same two-layer structure as ES-DH:<a href="#section-5.1-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5.1-3.1">
+            <p id="section-5.1-3.1.1">Layer 0 contains the payload encrypted with the CEK. The encrypted
+payload is typically detached.<a href="#section-5.1-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-3.2">
+            <p id="section-5.1-3.2.1">Layer 1 contains one COSE_recipient structure per recipient. Each
+holds the CEK encrypted with HPKE to the public key of that
+recipient, and the HPKE encapsulated key in the "ek" header
+parameter.<a href="#section-5.1-3.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-5.1-4">Only the HPKE base mode is used. The "psk_id" header parameter <span class="bcp14">MUST NOT</span> be present.<a href="#section-5.1-4" class="pilcrow">¶</a></p>
+<p id="section-5.1-5">The algorithms for use with post-quantum and PQ/T hybrid KEMs are
+defined in <span>[<a href="#I-D.ietf-cose-hpke-pq-pqt" class="cite xref">I-D.ietf-cose-hpke-pq-pqt</a>]</span>. The processing rules in this
+section do not depend on the KEM, and they also apply to the
+algorithms with traditional KEMs defined in <span>[<a href="#I-D.ietf-cose-hpke" class="cite xref">I-D.ietf-cose-hpke</a>]</span> and
+to HPKE algorithms registered in the future.<a href="#section-5.1-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="deployment-options">
+<section id="section-5.2">
+        <h3 id="name-deployment-options">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-deployment-options" class="section-name selfRef">Deployment Options</a>
+        </h3>
+<p id="section-5.2-1">The deployment options are those described for ES-DH in
+<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-firmware-encryption-26#section-5.2.2" class="relref">Section 5.2.2</a> of [<a href="#I-D.ietf-suit-firmware-encryption" class="cite xref">I-D.ietf-suit-firmware-encryption</a>]</span>: either a
+single CEK is encrypted to each recipient individually and all
+recipients receive the same encrypted payload, or each recipient
+receives a payload encrypted with its own CEK.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+<p id="section-5.2-2">Since the encapsulated key of a post-quantum KEM is larger than an
+ephemeral ECDH public key (see <a href="#kem-sizes" class="auto internal xref">Table 2</a>), the size of a manifest
+that addresses many recipients with a single CEK grows by more than
+1.1 kB to 1.7 kB per recipient, depending on the KEM. Distribution
+systems <span class="bcp14">SHOULD</span> take this into account
+when deciding how many recipients to address in one manifest.<a href="#section-5.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="hpke-cddl">
+<section id="section-5.3">
+        <h3 id="name-the-cddl-of-suit_encryption">
+<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-the-cddl-of-suit_encryption" class="section-name selfRef">The CDDL of SUIT_Encryption_Info for HPKE</a>
+        </h3>
+<p id="section-5.3-1">The Concise Data Definition Language (CDDL) <span>[<a href="#RFC8610" class="cite xref">RFC8610</a>]</span> for HPKE-based
+content key distribution is shown in
+<a href="#cddl-hpke" class="auto internal xref">Figure 1</a>. The structures empty_or_serialized_map and header_map
+are defined in <span>[<a href="#RFC9052" class="cite xref">RFC9052</a>]</span>.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+<span id="name-cddl-for-hpke-based-content"></span><div id="cddl-hpke">
+<figure id="figure-1">
+          <div class="lang-cddl sourcecode" id="section-5.3-2.1">
+<pre>
+SUIT_Encryption_Info_HPKE = #6.96([
+  protected   : outer_header_map_protected,
+  unprotected : outer_header_map_unprotected,
+  ciphertext  : bstr / nil,
+  recipients  : [ + COSE_recipient_HPKE ]
+])
+
+outer_header_map_protected = empty_or_serialized_map
+outer_header_map_unprotected = header_map
+
+COSE_recipient_HPKE = [
+  protected   : bstr .cbor recipient_header_map_hpke,
+  unprotected : recipient_header_unpr_map_hpke,
+  ciphertext  : bstr        ; CEK encrypted with HPKE
+]
+
+recipient_header_map_hpke =
+{
+    1 =&gt; int / tstr,  ; COSE-HPKE key encryption algorithm
+  ? 4 =&gt; bstr,        ; identifier of the recipient public key
+  * label =&gt; values   ; extension point
+}
+
+recipient_header_unpr_map_hpke =
+{
+  ek =&gt; bstr,         ; HPKE encapsulated key
+  * label =&gt; values   ; extension point
+}
+
+ek = -4               ; to be assigned, see [I-D.ietf-cose-hpke]
+</pre>
+</div>
+<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<a href="#name-cddl-for-hpke-based-content" class="selfRef">CDDL for HPKE-based Content Key Distribution</a>
+          </figcaption></figure>
+</div>
+<p id="section-5.3-3">The "alg" parameter <span class="bcp14">MUST</span> be present in the protected header of the
+COSE_recipient structure and <span class="bcp14">MUST</span> identify an HPKE Key Encryption
+algorithm. The "kid" parameter <span class="bcp14">SHOULD</span> be present in the protected
+header so that it is bound to the HPKE key schedule.<a href="#section-5.3-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="context-information">
+<section id="section-5.4">
+        <h3 id="name-context-information">
+<a href="#section-5.4" class="section-number selfRef">5.4. </a><a href="#name-context-information" class="section-name selfRef">Context Information</a>
+        </h3>
+<p id="section-5.4-1">COSE-HPKE does not use the COSE_KDF_Context structure. Instead, the
+Recipient_structure defined in
+<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-cose-hpke-27#section-3.3.1" class="relref">Section 3.3.1</a> of [<a href="#I-D.ietf-cose-hpke" class="cite xref">I-D.ietf-cose-hpke</a>]</span> is passed to HPKE as the
+"info" parameter. For SUIT payload encryption its fields are set as
+follows:<a href="#section-5.4-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5.4-2.1">
+            <p id="section-5.4-2.1.1">"next_layer_alg" <span class="bcp14">MUST</span> be the content encryption algorithm found in
+the "alg" parameter of the SUIT_Encryption_Info structure.<a href="#section-5.4-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.4-2.2">
+            <p id="section-5.4-2.2.1">"recipient_protected_header" <span class="bcp14">MUST</span> be the protected header of the
+COSE_recipient_HPKE structure as transmitted.<a href="#section-5.4-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.4-2.3">
+            <p id="section-5.4-2.3.1">"recipient_extra_info" <span class="bcp14">MUST</span> be the byte string 'SUIT Payload
+Encryption', the constant that
+<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-firmware-encryption-26#section-5.2.4" class="relref">Section 5.2.4</a> of [<a href="#I-D.ietf-suit-firmware-encryption" class="cite xref">I-D.ietf-suit-firmware-encryption</a>]</span> places into
+the COSE_KDF_Context for ES-DH.<a href="#section-5.4-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-5.4-3">The HPKE "aad" parameter <span class="bcp14">MUST</span> be empty.<a href="#section-5.4-3" class="pilcrow">¶</a></p>
+<p id="section-5.4-4">The recipient <span class="bcp14">MUST</span> construct the Recipient_structure from the content
+encryption algorithm it is about to use. If an attacker changes the
+content encryption algorithm in the SUIT_Encryption_Info structure,
+decryption of the CEK fails.<a href="#section-5.4-4" class="pilcrow">¶</a></p>
+<p id="section-5.4-5">This property matters for the profiles that use AES-CTR. As described
+in <span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-firmware-encryption-26#section-6" class="relref">Section 6</a> of [<a href="#I-D.ietf-suit-firmware-encryption" class="cite xref">I-D.ietf-suit-firmware-encryption</a>]</span>, the protected
+header of the SUIT_Encryption_Info structure is a zero-length byte
+string when AES-CTR is used, and the content encryption algorithm is
+carried in the unprotected header. With AES-KW and ES-DH, the
+recipient relies on local policy to detect a modified algorithm
+identifier. With HPKE, the algorithm identifier is cryptographically
+bound to the CEK.<a href="#section-5.4-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="keys">
+<section id="section-5.5">
+        <h3 id="name-keys">
+<a href="#section-5.5" class="section-number selfRef">5.5. </a><a href="#name-keys" class="section-name selfRef">Keys</a>
+        </h3>
+<p id="section-5.5-1">The recipient is provisioned with an HPKE private key, and the author
+or the distribution system obtains the corresponding public key. Keys
+for the algorithms defined in <span>[<a href="#I-D.ietf-cose-hpke-pq-pqt" class="cite xref">I-D.ietf-cose-hpke-pq-pqt</a>]</span> are
+represented as COSE_Key structures of type Algorithm Key Pair (AKP)
+<span>[<a href="#RFC9964" class="cite xref">RFC9964</a>]</span>, as
+described in <span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-cose-hpke-pq-pqt-01#section-4" class="relref">Section 4</a> of [<a href="#I-D.ietf-cose-hpke-pq-pqt" class="cite xref">I-D.ietf-cose-hpke-pq-pqt</a>]</span>.<a href="#section-5.5-1" class="pilcrow">¶</a></p>
+<p id="section-5.5-2">A key <span class="bcp14">MUST</span> only be used with the algorithm indicated in the "alg"
+parameter of its COSE_Key. In particular, a key provisioned for HPKE
+Key Encryption <span class="bcp14">MUST NOT</span> be used with HPKE Integrated Encryption.<a href="#section-5.5-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="example">
+<section id="section-5.6">
+        <h3 id="name-example">
+<a href="#section-5.6" class="section-number selfRef">5.6. </a><a href="#name-example" class="section-name selfRef">Example</a>
+        </h3>
+<p id="section-5.6-1"><a href="#example-hpke" class="auto internal xref">Figure 2</a> shows the SUIT_Encryption_Info structure for a
+payload encrypted with AES-CTR-128 where the CEK is distributed with
+HPKE-12-KE. The structure is illustrative: the encapsulated key and
+the encrypted CEK are elided, and the values of the "alg" and "ek"
+labels are those requested in <span>[<a href="#I-D.ietf-cose-hpke-pq-pqt" class="cite xref">I-D.ietf-cose-hpke-pq-pqt</a>]</span> and
+<span>[<a href="#I-D.ietf-cose-hpke" class="cite xref">I-D.ietf-cose-hpke</a>]</span>.<a href="#section-5.6-1" class="pilcrow">¶</a></p>
+<span id="name-suit_encryption_info-exampl"></span><div id="example-hpke">
+<figure id="figure-2">
+          <div class="lang-cbor-diag sourcecode" id="section-5.6-2.1">
+<pre>
+96([
+  / protected: / h'',
+  / unprotected: / {
+    / alg / 1: -65534 / A128CTR /,
+    / IV / 5: h'DAE613B2E0DC55F4322BE38BDBA9DC68'
+  },
+  / ciphertext: / null / detached ciphertext /,
+  / recipients: / [
+    [
+      / protected: / &lt;&lt; {
+        / alg / 1: 63 / HPKE-12-KE /,
+        / kid / 4: 'kid-3'
+      } &gt;&gt;,
+      / unprotected: / {
+        / ek / -4: h'...' / 1088 bytes /
+      },
+      / ciphertext: / h'...' / 16-byte CEK and 16-byte tag /
+    ]
+  ]
+])
+</pre>
+</div>
+<figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
+<a href="#name-suit_encryption_info-exampl" class="selfRef">SUIT_Encryption_Info Example for HPKE</a>
+          </figcaption></figure>
+</div>
+<p id="section-5.6-3">The Recipient_structure for this example is:<a href="#section-5.6-3" class="pilcrow">¶</a></p>
+<div class="lang-cbor-diag sourcecode" id="section-5.6-4">
+<pre>
+[
+  "HPKE Recipient",
+  -65534 / A128CTR /,
+  &lt;&lt; { 1: 63, 4: 'kid-3' } &gt;&gt;,
+  'SUIT Payload Encryption'
+]
+</pre><a href="#section-5.6-4" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+</section>
+</div>
+<div id="future">
+<section id="section-6">
+      <h2 id="name-algorithms-under-developmen">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-algorithms-under-developmen" class="section-name selfRef">Algorithms Under Development</a>
+      </h2>
+<p id="section-6-1">Two further post-quantum algorithms are of interest for firmware
+update. Neither is included in a profile, because the algorithm
+specifications were not final at the time of writing.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<div id="fn-dsa">
+<section id="section-6.1">
+        <h3 id="name-fn-dsa">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-fn-dsa" class="section-name selfRef">FN-DSA</a>
+        </h3>
+<p id="section-6.1-1">The FFT over NTRU-Lattice-Based Digital Signature Algorithm (FN-DSA),
+formerly known as Falcon, is a signature algorithm based on
+NTRU lattices that NIST intends to publish as FIPS 206. Its
+properties match the cost model in <a href="#selection" class="auto internal xref">Section 3</a> better than any
+algorithm used in the profiles above: an FN-DSA-512 signature is 666
+bytes and the public key 897 bytes, and verification uses only integer
+arithmetic.<a href="#section-6.1-1" class="pilcrow">¶</a></p>
+<p id="section-6.1-2">Signature generation, in contrast, relies on floating-point arithmetic
+that is difficult to implement in constant time. The specification is
+being revised to address this, but FIPS 206 has not been published.
+The COSE serialization <span>[<a href="#I-D.ietf-cose-falcon" class="cite xref">I-D.ietf-cose-falcon</a>]</span> depends on the final
+specification and will remain in development until then.<a href="#section-6.1-2" class="pilcrow">¶</a></p>
+<p id="section-6.1-3">A profile with FN-DSA is expected to be defined
+once FIPS 206 and the COSE algorithm identifiers are stable.<a href="#section-6.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="hqc">
+<section id="section-6.2">
+        <h3 id="name-hqc">
+<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-hqc" class="section-name selfRef">HQC</a>
+        </h3>
+<p id="section-6.2-1">Hamming Quasi-Cyclic (HQC) is a code-based KEM that NIST selected for
+standardization as an
+alternative to ML-KEM, in case weaknesses are found in lattice-based
+cryptography. <span>[<a href="#CIRG" class="cite xref">CIRG</a>]</span> recommends that additional public-key
+algorithms based on diverse designs be standardized for this reason.
+The final specification of HQC has not been published.<a href="#section-6.2-1" class="pilcrow">¶</a></p>
+<p id="section-6.2-2">The use of HQC in HPKE is specified in <span>[<a href="#I-D.reddy-hpke-hqc" class="cite xref">I-D.reddy-hpke-hqc</a>]</span>, and the
+corresponding COSE algorithms, including HPKE Key Encryption
+algorithms for HQC and for PQ/T hybrids of HQC with ECDH, are
+specified in <span>[<a href="#I-D.reddy-cose-hpke-hqc" class="cite xref">I-D.reddy-cose-hpke-hqc</a>]</span>. The use of post-quantum KEMs
+in COSE without HPKE is specified in <span>[<a href="#I-D.ietf-cose-pqc-kem" class="cite xref">I-D.ietf-cose-pqc-kem</a>]</span> for
+ML-KEM, and <span>[<a href="#HQC-COSE-KEM" class="cite xref">HQC-COSE-KEM</a>]</span> extends that framework with HQC. This
+work is at an early stage.<a href="#section-6.2-2" class="pilcrow">¶</a></p>
+<p id="section-6.2-3">Since the content key distribution method in <a href="#hpke" class="auto internal xref">Section 5</a> does not depend
+on the KEM, HQC can be used with SUIT once these documents are
+complete, and a profile can be registered. HQC public keys and
+encapsulated keys are larger than those of ML-KEM. For HQC-1 they are
+2,241 and 4,433 bytes.<a href="#section-6.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="operational-considerations">
+<section id="section-7">
+      <h2 id="name-operational-considerations">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-operational-considerations" class="section-name selfRef">Operational Considerations</a>
+      </h2>
+<p id="section-7-1">The operational considerations in <span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-mti-23#section-5" class="relref">Section 5</a> of [<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span>
+and <span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-firmware-encryption-26#section-10" class="relref">Section 10</a> of [<a href="#I-D.ietf-suit-firmware-encryption" class="cite xref">I-D.ietf-suit-firmware-encryption</a>]</span> apply.<a href="#section-7-1" class="pilcrow">¶</a></p>
+<div id="manifest-size">
+<section id="section-7.1">
+        <h3 id="name-manifest-size">
+<a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-manifest-size" class="section-name selfRef">Manifest Size</a>
+        </h3>
+<p id="section-7.1-1">The signatures and encapsulated keys in the profiles of this document
+are between one and two orders of magnitude larger than those of the
+traditional profiles (see <a href="#sig-sizes" class="auto internal xref">Table 1</a> and <a href="#kem-sizes" class="auto internal xref">Table 2</a>).<a href="#section-7.1-1" class="pilcrow">¶</a></p>
+<p id="section-7.1-2">Implementations need to be able to receive, buffer and store manifest
+envelopes of the resulting size. Authors <span class="bcp14">SHOULD</span> determine the maximum
+envelope size a recipient supports before selecting a profile, using
+the discovery mechanisms listed in
+<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-mti-23#section-5.1" class="relref">Section 5.1</a> of [<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span>.<a href="#section-7.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="trust-anchors-and-transition">
+<section id="section-7.2">
+        <h3 id="name-trust-anchors-and-transitio">
+<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-trust-anchors-and-transitio" class="section-name selfRef">Trust Anchors and Transition</a>
+        </h3>
+<p id="section-7.2-1">A device whose bootloader cannot be updated keeps its signature
+algorithms for its lifetime, even where its trust anchors can be
+replaced. For such a device the choice of profile is made at
+manufacturing time and needs to anticipate the entire service life.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
+<p id="section-7.2-2">Devices that can update their verification code and trust anchors can
+move from a traditional to a post-quantum profile. The SUIT
+authentication wrapper can carry more than one authentication block.
+During a transition an author can sign a manifest with both a
+traditional and a post-quantum algorithm so that updated and
+not-yet-updated devices accept the same manifest. A device that has
+been moved to a post-quantum trust anchor <span class="bcp14">MUST NOT</span> accept a manifest
+on the basis of the traditional signature alone.<a href="#section-7.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="hpke-private-keys-on-devices">
+<section id="section-7.3">
+        <h3 id="name-hpke-private-keys-on-device">
+<a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-hpke-private-keys-on-device" class="section-name selfRef">HPKE Private Keys on Devices</a>
+        </h3>
+<p id="section-7.3-1">The private key of an ML-KEM-based HPKE KEM is stored as a seed of 32
+or 64 bytes from which the decapsulation key is derived. A recipient
+can store the seed and derive the decapsulation key for every use,
+which minimizes persistent storage, or store the expanded key, which
+minimizes computation and RAM during an update. Either choice is
+invisible to the author.<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="security-considerations">
+<section id="section-8">
+      <h2 id="name-security-considerations">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-8-1">The security considerations of <span>[<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span>,
+<span>[<a href="#I-D.ietf-suit-firmware-encryption" class="cite xref">I-D.ietf-suit-firmware-encryption</a>]</span>, <span>[<a href="#I-D.ietf-cose-hpke" class="cite xref">I-D.ietf-cose-hpke</a>]</span>,
+<span>[<a href="#I-D.ietf-cose-hpke-pq-pqt" class="cite xref">I-D.ietf-cose-hpke-pq-pqt</a>]</span>, <span>[<a href="#I-D.ietf-cose-sphincs-plus" class="cite xref">I-D.ietf-cose-sphincs-plus</a>]</span>,
+<span>[<a href="#I-D.ietf-jose-pq-composite-sigs" class="cite xref">I-D.ietf-jose-pq-composite-sigs</a>]</span> and <span>[<a href="#RFC9964" class="cite xref">RFC9964</a>]</span> apply.
+<span>[<a href="#RFC9958" class="cite xref">RFC9958</a>]</span> gives general background on the threat posed by a CRQC.<a href="#section-8-1" class="pilcrow">¶</a></p>
+<div id="threats-addressed">
+<section id="section-8.1">
+        <h3 id="name-threats-addressed">
+<a href="#section-8.1" class="section-number selfRef">8.1. </a><a href="#name-threats-addressed" class="section-name selfRef">Threats Addressed</a>
+        </h3>
+<p id="section-8.1-1">Authentication and confidentiality are affected by a CRQC in different
+ways.<a href="#section-8.1-1" class="pilcrow">¶</a></p>
+<p id="section-8.1-2">A forged firmware signature is useful to an attacker only at the time
+of the attack, so a traditional signature is secure for as long as its
+algorithm cannot be broken. Today that means until a CRQC exists. The difficulty for firmware update is that the verification
+algorithm of many devices cannot be changed after manufacturing. A
+device that is shipped today with only an ECDSA trust anchor and
+remains in service when a CRQC becomes available can then be made to
+install arbitrary firmware.<a href="#section-8.1-2" class="pilcrow">¶</a></p>
+<p id="section-8.1-3">An encrypted firmware image, in contrast, can be recorded today and
+decrypted later. Where the confidentiality of a firmware image has to
+outlast the arrival of a CRQC, content key distribution with ES-DH is
+already insufficient. As discussed in
+<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-mti-23#section-4" class="relref">Section 4</a> of [<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span>, payload encryption limits the pool
+of attackers but does not protect against an attacker who extracts the
+plaintext from a device.<a href="#section-8.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="cryptanalysis">
+<section id="section-8.2">
+        <h3 id="name-advances-in-cryptanalysis">
+<a href="#section-8.2" class="section-number selfRef">8.2. </a><a href="#name-advances-in-cryptanalysis" class="section-name selfRef">Advances in Cryptanalysis</a>
+        </h3>
+<p id="section-8.2-1">The time at which an algorithm is broken does not depend only on the
+construction of a CRQC. <span>[<a href="#JOINT-STATEMENT" class="cite xref">JOINT-STATEMENT</a>]</span> reports that AI models
+have produced mathematical results with implications for cryptographic
+systems. New attacks, whether found by people or with the help of AI,
+can affect any algorithm whose security rests on a mathematical
+assumption, including the post-quantum ones.<a href="#section-8.2-1" class="pilcrow">¶</a></p>
+<p id="section-8.2-2">The first published result of this kind concerns the algorithms used
+in this document: a quantum algorithm, found by an AI model, for
+certain problems over module lattices, on which ML-KEM and ML-DSA are
+based. According to the assessment in <span>[<a href="#CIRG" class="cite xref">CIRG</a>]</span>, the attack, when
+applied to ML-KEM and ML-DSA, requires vastly more computation than
+the best previously known attacks and falls far short of compromising
+them. Its significance is asymptotic, and improvements are to be
+expected. <span>[<a href="#CIRG" class="cite xref">CIRG</a>]</span> recommends continuing the transition to
+post-quantum cryptography, choosing the highest security level an
+application can support, using hybrids that combine schemes with
+different mathematical foundations, and designing systems so that
+algorithms can be replaced quickly.<a href="#section-8.2-2" class="pilcrow">¶</a></p>
+<p id="section-8.2-3">For firmware update this has the following consequences:<a href="#section-8.2-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-8.2-4.1">
+            <p id="section-8.2-4.1.1">The registry of profiles gives authors the agility that <span>[<a href="#CIRG" class="cite xref">CIRG</a>]</span>
+asks for. A device whose verification code cannot be updated has
+none. For such a device the choice of profile needs to remain
+sound if one of its assumptions fails.<a href="#section-8.2-4.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-8.2-4.2">
+            <p id="section-8.2-4.2.1">The profile in <a href="#profile-slhdsa" class="auto internal xref">Section 4.1</a> is the only one in this document
+whose authentication does not rely on lattices. Its security rests
+on the hash function alone.<a href="#section-8.2-4.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-8.2-4.3">
+            <p id="section-8.2-4.3.1">The PQ/T hybrid profile in <a href="#profile-hybrid" class="auto internal xref">Section 4.2</a> remains secure against
+an attack on its lattice component that does not require a quantum
+computer, since ECDSA and ECDH are unaffected by such an attack. It
+does not help against a quantum attack on the lattice component,
+because a CRQC breaks the traditional component as well.<a href="#section-8.2-4.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-8.2-4.4">
+            <p id="section-8.2-4.4.1">Among the profiles that rely on ML-DSA and ML-KEM alone, the one in
+<a href="#profile-pq-high" class="auto internal xref">Section 4.4</a> uses the highest parameter sets.<a href="#section-8.2-4.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+<div id="choice-between-pqt-hybrid-and-post-quantum-profiles">
+<section id="section-8.3">
+        <h3 id="name-choice-between-pq-t-hybrid-">
+<a href="#section-8.3" class="section-number selfRef">8.3. </a><a href="#name-choice-between-pq-t-hybrid-" class="section-name selfRef">Choice between PQ/T Hybrid and Post-Quantum Profiles</a>
+        </h3>
+<p id="section-8.3-1">ML-DSA and ML-KEM, and their implementations, are newer than the
+traditional algorithms they replace. The PQ/T hybrid profile
+(<a href="#profile-hybrid" class="auto internal xref">Section 4.2</a>) remains secure if either the post-quantum or the
+traditional component is broken, as long as the other is not.<a href="#section-8.3-1" class="pilcrow">¶</a></p>
+<p id="section-8.3-2"><span>[<a href="#NISTIR8547" class="cite xref">NISTIR8547</a>]</span> points out that hybrid solutions add complexity and are
+expected to be temporary measures that lead to a second transition to
+post-quantum algorithms alone. A device whose verification code cannot
+be updated will not make that second transition: it carries the
+traditional component, and the code for it, for its lifetime.<a href="#section-8.3-2" class="pilcrow">¶</a></p>
+<p id="section-8.3-3">The profile in <a href="#profile-slhdsa" class="auto internal xref">Section 4.1</a> relies on the security of SHA-256
+and AES alone and does not need a traditional component for a
+comparable level of assurance.<a href="#section-8.3-3" class="pilcrow">¶</a></p>
+<p id="section-8.3-4">The profiles in <a href="#profile-pq-light" class="auto internal xref">Section 4.3</a> and <a href="#profile-pq-high" class="auto internal xref">Section 4.4</a> rely
+solely on ML-DSA and ML-KEM. They are defined for deployments in which
+a traditional component is undesirable or not permitted.<a href="#section-8.3-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="security-levels">
+<section id="section-8.4">
+        <h3 id="name-security-levels">
+<a href="#section-8.4" class="section-number selfRef">8.4. </a><a href="#name-security-levels" class="section-name selfRef">Security Levels</a>
+        </h3>
+<p id="section-8.4-1">The profiles in <a href="#profile-hybrid" class="auto internal xref">Section 4.2</a> and <a href="#profile-pq-high" class="auto internal xref">Section 4.4</a> use
+algorithms of NIST security category 5 throughout.<a href="#section-8.4-1" class="pilcrow">¶</a></p>
+<p id="section-8.4-2">The profile in <a href="#profile-pq-light" class="auto internal xref">Section 4.3</a> combines ML-DSA-65 and ML-KEM-768,
+which target category 3, with SHA-256 and AES-128. The lattice
+parameter sets were chosen above the level of the symmetric
+algorithms as a hedge against advances in the cryptanalysis of
+lattices, as recommended in <span>[<a href="#I-D.ietf-cose-hpke-pq-pqt" class="cite xref">I-D.ietf-cose-hpke-pq-pqt</a>]</span> and
+<span>[<a href="#NISTIR8547" class="cite xref">NISTIR8547</a>]</span>. The profile as a whole does not offer more than
+category 1.<a href="#section-8.4-2" class="pilcrow">¶</a></p>
+<p id="section-8.4-3">The profile in <a href="#profile-slhdsa" class="auto internal xref">Section 4.1</a> uses SLH-DSA-SHA2-128s, which
+targets category 1.<a href="#section-8.4-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="side-channels-and-fault-injection">
+<section id="section-8.5">
+        <h3 id="name-side-channels-and-fault-inj">
+<a href="#section-8.5" class="section-number selfRef">8.5. </a><a href="#name-side-channels-and-fault-inj" class="section-name selfRef">Side Channels and Fault Injection</a>
+        </h3>
+<p id="section-8.5-1">Signature verification operates only on public data. KEM
+decapsulation uses the private key of the device. An attacker with
+physical access to a device can trigger decapsulation with chosen
+encapsulated keys and observe power consumption or electromagnetic
+emissions. Implementations of ML-KEM decapsulation on devices for
+which physical attacks are in scope need countermeasures against
+side-channel analysis. In a PQ/T hybrid KEM both components need to
+be protected, since leaking either private key removes the benefit of
+that component.<a href="#section-8.5-1" class="pilcrow">¶</a></p>
+<p id="section-8.5-2">Fault injection during signature verification is a threat that is
+independent of the signature algorithm. A composite signature
+requires two verification results to be combined, and implementations
+<span class="bcp14">MUST</span> ensure that a fault cannot cause the result of one component to
+be skipped.<a href="#section-8.5-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sender-authentication">
+<section id="section-8.6">
+        <h3 id="name-sender-authentication">
+<a href="#section-8.6" class="section-number selfRef">8.6. </a><a href="#name-sender-authentication" class="section-name selfRef">Sender Authentication</a>
+        </h3>
+<p id="section-8.6-1">HPKE in base mode does not authenticate the sender. Any party that
+knows the public key of a recipient can create a valid
+SUIT_Encryption_Info structure. Authentication of the encrypted
+payload is provided by the signature over the manifest, which contains
+the digest of the payload, as described in
+<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-firmware-encryption-26#section-7" class="relref">Section 7</a> of [<a href="#I-D.ietf-suit-firmware-encryption" class="cite xref">I-D.ietf-suit-firmware-encryption</a>]</span>.<a href="#section-8.6-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="iana">
+<section id="section-9">
+      <h2 id="name-iana-considerations">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<p id="section-9-1">IANA is requested to register the following profiles in the "COSE
+SUIT Algorithm Profiles" registry established by
+<span>[<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span>.<a href="#section-9-1" class="pilcrow">¶</a></p>
+<p id="section-9-2">Where a descriptor array contains an algorithm name, the RFC Editor is
+requested to replace it with the value assigned to that algorithm in
+the "COSE Algorithms" registry <span>[<a href="#IANA-COSE" class="cite xref">IANA-COSE</a>]</span>.<a href="#section-9-2" class="pilcrow">¶</a></p>
+<div id="profile-suit-sha256-slhdsa128s-a256kw-a256ctr">
+<section id="section-9.1">
+        <h3 id="name-profile-suit-sha256-slhdsa12">
+<a href="#section-9.1" class="section-number selfRef">9.1. </a><a href="#name-profile-suit-sha256-slhdsa12" class="section-name selfRef">Profile: suit-sha256-slhdsa128s-a256kw-a256ctr</a>
+        </h3>
+<ul class="normal">
+<li class="normal" id="section-9.1-1.1">
+            <p id="section-9.1-1.1.1">Profile: suit-sha256-slhdsa128s-a256kw-a256ctr<a href="#section-9.1-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.1-1.2">
+            <p id="section-9.1-1.2.1">Status: MANDATORY<a href="#section-9.1-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.1-1.3">
+            <p id="section-9.1-1.3.1">Digest: -16<a href="#section-9.1-1.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.1-1.4">
+            <p id="section-9.1-1.4.1">Auth: SLH-DSA-SHA2-128s<a href="#section-9.1-1.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.1-1.5">
+            <p id="section-9.1-1.5.1">Key Exchange: -5<a href="#section-9.1-1.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.1-1.6">
+            <p id="section-9.1-1.6.1">Encryption: -65532<a href="#section-9.1-1.6.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.1-1.7">
+            <p id="section-9.1-1.7.1">Descriptor Array: [-16, SLH-DSA-SHA2-128s, -5, -65532]<a href="#section-9.1-1.7.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.1-1.8">
+            <p id="section-9.1-1.8.1">Reference: <a href="#profile-slhdsa" class="auto internal xref">Section 4.1</a> of THIS_DOCUMENT<a href="#section-9.1-1.8.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+<div id="profile-suit-sha384-mldsa87es384-hpke10ke-a256gcm">
+<section id="section-9.2">
+        <h3 id="name-profile-suit-sha384-mldsa87e">
+<a href="#section-9.2" class="section-number selfRef">9.2. </a><a href="#name-profile-suit-sha384-mldsa87e" class="section-name selfRef">Profile: suit-sha384-mldsa87es384-hpke10ke-a256gcm</a>
+        </h3>
+<ul class="normal">
+<li class="normal" id="section-9.2-1.1">
+            <p id="section-9.2-1.1.1">Profile: suit-sha384-mldsa87es384-hpke10ke-a256gcm<a href="#section-9.2-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.2-1.2">
+            <p id="section-9.2-1.2.1">Status: MANDATORY<a href="#section-9.2-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.2-1.3">
+            <p id="section-9.2-1.3.1">Digest: -43<a href="#section-9.2-1.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.2-1.4">
+            <p id="section-9.2-1.4.1">Auth: ML-DSA-87-ES384<a href="#section-9.2-1.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.2-1.5">
+            <p id="section-9.2-1.5.1">Key Exchange: HPKE-10-KE<a href="#section-9.2-1.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.2-1.6">
+            <p id="section-9.2-1.6.1">Encryption: 3<a href="#section-9.2-1.6.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.2-1.7">
+            <p id="section-9.2-1.7.1">Descriptor Array: [-43, ML-DSA-87-ES384, HPKE-10-KE, 3]<a href="#section-9.2-1.7.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.2-1.8">
+            <p id="section-9.2-1.8.1">Reference: <a href="#profile-hybrid" class="auto internal xref">Section 4.2</a> of THIS_DOCUMENT<a href="#section-9.2-1.8.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+<div id="profile-suit-sha256-mldsa65-hpke12ke-a128ctr">
+<section id="section-9.3">
+        <h3 id="name-profile-suit-sha256-mldsa65-">
+<a href="#section-9.3" class="section-number selfRef">9.3. </a><a href="#name-profile-suit-sha256-mldsa65-" class="section-name selfRef">Profile: suit-sha256-mldsa65-hpke12ke-a128ctr</a>
+        </h3>
+<ul class="normal">
+<li class="normal" id="section-9.3-1.1">
+            <p id="section-9.3-1.1.1">Profile: suit-sha256-mldsa65-hpke12ke-a128ctr<a href="#section-9.3-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.3-1.2">
+            <p id="section-9.3-1.2.1">Status: MANDATORY<a href="#section-9.3-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.3-1.3">
+            <p id="section-9.3-1.3.1">Digest: -16<a href="#section-9.3-1.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.3-1.4">
+            <p id="section-9.3-1.4.1">Auth: -49<a href="#section-9.3-1.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.3-1.5">
+            <p id="section-9.3-1.5.1">Key Exchange: HPKE-12-KE<a href="#section-9.3-1.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.3-1.6">
+            <p id="section-9.3-1.6.1">Encryption: -65534<a href="#section-9.3-1.6.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.3-1.7">
+            <p id="section-9.3-1.7.1">Descriptor Array: [-16, -49, HPKE-12-KE, -65534]<a href="#section-9.3-1.7.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.3-1.8">
+            <p id="section-9.3-1.8.1">Reference: <a href="#profile-pq-light" class="auto internal xref">Section 4.3</a> of THIS_DOCUMENT<a href="#section-9.3-1.8.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+<div id="profile-suit-sha384-mldsa87-hpke13ke-a256gcm">
+<section id="section-9.4">
+        <h3 id="name-profile-suit-sha384-mldsa87-h">
+<a href="#section-9.4" class="section-number selfRef">9.4. </a><a href="#name-profile-suit-sha384-mldsa87-h" class="section-name selfRef">Profile: suit-sha384-mldsa87-hpke13ke-a256gcm</a>
+        </h3>
+<ul class="normal">
+<li class="normal" id="section-9.4-1.1">
+            <p id="section-9.4-1.1.1">Profile: suit-sha384-mldsa87-hpke13ke-a256gcm<a href="#section-9.4-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.4-1.2">
+            <p id="section-9.4-1.2.1">Status: MANDATORY<a href="#section-9.4-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.4-1.3">
+            <p id="section-9.4-1.3.1">Digest: -43<a href="#section-9.4-1.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.4-1.4">
+            <p id="section-9.4-1.4.1">Auth: -50<a href="#section-9.4-1.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.4-1.5">
+            <p id="section-9.4-1.5.1">Key Exchange: HPKE-13-KE<a href="#section-9.4-1.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.4-1.6">
+            <p id="section-9.4-1.6.1">Encryption: 3<a href="#section-9.4-1.6.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.4-1.7">
+            <p id="section-9.4-1.7.1">Descriptor Array: [-43, -50, HPKE-13-KE, 3]<a href="#section-9.4-1.7.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.4-1.8">
+            <p id="section-9.4-1.8.1">Reference: <a href="#profile-pq-high" class="auto internal xref">Section 4.4</a> of THIS_DOCUMENT<a href="#section-9.4-1.8.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+</section>
+</div>
+<div id="sec-combined-references">
+<section id="section-10">
+      <h2 id="name-references">
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<div id="sec-normative-references">
+<section id="section-10.1">
+        <h3 id="name-normative-references">
+<a href="#section-10.1" class="section-number selfRef">10.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="FIPS203">[FIPS203]</dt>
+        <dd>
+<span class="refAuthor">National Institute of Standards and Technology</span>, <span class="refTitle">"Module-Lattice-Based Key-Encapsulation Mechanism Standard"</span>, <span class="seriesInfo">NIST FIPS 203</span>, <span class="seriesInfo">DOI 10.6028/NIST.FIPS.203</span>, <time datetime="2024-08" class="refDate">August 2024</time>, <span>&lt;<a href="https://doi.org/10.6028/NIST.FIPS.203">https://doi.org/10.6028/NIST.FIPS.203</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="FIPS204">[FIPS204]</dt>
+        <dd>
+<span class="refAuthor">National Institute of Standards and Technology</span>, <span class="refTitle">"Module-Lattice-Based Digital Signature Standard"</span>, <span class="seriesInfo">NIST FIPS 204</span>, <span class="seriesInfo">DOI 10.6028/NIST.FIPS.204</span>, <time datetime="2024-08" class="refDate">August 2024</time>, <span>&lt;<a href="https://doi.org/10.6028/NIST.FIPS.204">https://doi.org/10.6028/NIST.FIPS.204</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="FIPS205">[FIPS205]</dt>
+        <dd>
+<span class="refAuthor">National Institute of Standards and Technology</span>, <span class="refTitle">"Stateless Hash-Based Digital Signature Standard"</span>, <span class="seriesInfo">NIST FIPS 205</span>, <span class="seriesInfo">DOI 10.6028/NIST.FIPS.205</span>, <time datetime="2024-08" class="refDate">August 2024</time>, <span>&lt;<a href="https://doi.org/10.6028/NIST.FIPS.205">https://doi.org/10.6028/NIST.FIPS.205</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-cose-hpke">[I-D.ietf-cose-hpke]</dt>
+        <dd>
+<span class="refAuthor">Tschofenig, H.</span>, <span class="refAuthor">Jones, M. B.</span>, <span class="refAuthor">Steele, O.</span>, <span class="refAuthor">Daisuke, A.</span>, and <span class="refAuthor">L. Lundblade</span>, <span class="refTitle">"Use of Hybrid Public-Key Encryption (HPKE) with CBOR Object Signing and Encryption (COSE)"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-cose-hpke-27</span>, <time datetime="2026-09-12" class="refDate">12 September 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-cose-hpke-27">https://datatracker.ietf.org/doc/html/draft-ietf-cose-hpke-27</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-cose-hpke-pq-pqt">[I-D.ietf-cose-hpke-pq-pqt]</dt>
+        <dd>
+<span class="refAuthor">Reddy.K, T.</span>, <span class="refAuthor">Tschofenig, H.</span>, and <span class="refAuthor">F. Skokan</span>, <span class="refTitle">"COSE HPKE PQ &amp; PQ/T Algorithm Registrations"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-cose-hpke-pq-pqt-01</span>, <time datetime="2026-07-21" class="refDate">21 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-cose-hpke-pq-pqt-01">https://datatracker.ietf.org/doc/html/draft-ietf-cose-hpke-pq-pqt-01</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-cose-sphincs-plus">[I-D.ietf-cose-sphincs-plus]</dt>
+        <dd>
+<span class="refAuthor">Prorock, M.</span>, <span class="refAuthor">Steele, O.</span>, and <span class="refAuthor">H. Tschofenig</span>, <span class="refTitle">"SLH-DSA for JOSE and COSE"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-cose-sphincs-plus-11</span>, <time datetime="2026-11-19" class="refDate">19 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-cose-sphincs-plus-11">https://datatracker.ietf.org/doc/html/draft-ietf-cose-sphincs-plus-11</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-jose-pq-composite-sigs">[I-D.ietf-jose-pq-composite-sigs]</dt>
+        <dd>
+<span class="refAuthor">Prabel, L.</span>, <span class="refAuthor">Shuzhou, S.</span>, <span class="refAuthor">Gray, J.</span>, and <span class="refAuthor">T. Reddy.K</span>, <span class="refTitle">"PQ/T Hybrid Composite Signatures for JOSE and COSE"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-jose-pq-composite-sigs-07</span>, <time datetime="2026-11-23" class="refDate">23 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-jose-pq-composite-sigs-07">https://datatracker.ietf.org/doc/html/draft-ietf-jose-pq-composite-sigs-07</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-suit-firmware-encryption">[I-D.ietf-suit-firmware-encryption]</dt>
+        <dd>
+<span class="refAuthor">Tschofenig, H.</span>, <span class="refAuthor">Housley, R.</span>, <span class="refAuthor">Moran, B.</span>, <span class="refAuthor">Brown, D.</span>, and <span class="refAuthor">K. Takayama</span>, <span class="refTitle">"Encrypted Payloads in SUIT Manifests"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-suit-firmware-encryption-26</span>, <time datetime="2025-12-08" class="refDate">8 December 2025</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-firmware-encryption-26">https://datatracker.ietf.org/doc/html/draft-ietf-suit-firmware-encryption-26</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-suit-manifest">[I-D.ietf-suit-manifest]</dt>
+        <dd>
+<span class="refAuthor">Moran, B.</span>, <span class="refAuthor">Tschofenig, H.</span>, <span class="refAuthor">Birkholz, H.</span>, <span class="refAuthor">Zandberg, K.</span>, and <span class="refAuthor">O. Rønningstad</span>, <span class="refTitle">"A Concise Binary Object Representation (CBOR)-based Serialization Format for the Software Updates for Internet of Things (SUIT) Manifest"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-suit-manifest-38</span>, <time datetime="2026-11-04" class="refDate">4 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-manifest-38">https://datatracker.ietf.org/doc/html/draft-ietf-suit-manifest-38</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-suit-mti">[I-D.ietf-suit-mti]</dt>
+        <dd>
+<span class="refAuthor">Moran, B.</span>, <span class="refAuthor">Rønningstad, O.</span>, and <span class="refAuthor">A. Tsukamoto</span>, <span class="refTitle">"Cryptographic Algorithms for Internet of Things (IoT) Devices"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-suit-mti-23</span>, <time datetime="2025-07-22" class="refDate">22 July 2025</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-mti-23">https://datatracker.ietf.org/doc/html/draft-ietf-suit-mti-23</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="IANA-COSE">[IANA-COSE]</dt>
+        <dd>
+<span class="refAuthor">IANA</span>, <span class="refTitle">"CBOR Object Signing and Encryption (COSE)"</span>, <span>n.d.</span>, <span>&lt;<a href="https://www.iana.org/assignments/cose">https://www.iana.org/assignments/cose</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8610">[RFC8610]</dt>
+        <dd>
+<span class="refAuthor">Birkholz, H.</span>, <span class="refAuthor">Vigano, C.</span>, and <span class="refAuthor">C. Bormann</span>, <span class="refTitle">"Concise Data Definition Language (CDDL): A Notational Convention to Express Concise Binary Object Representation (CBOR) and JSON Data Structures"</span>, <span class="seriesInfo">RFC 8610</span>, <span class="seriesInfo">DOI 10.17487/RFC8610</span>, <time datetime="2019-06" class="refDate">June 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8610">https://www.rfc-editor.org/rfc/rfc8610</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9052">[RFC9052]</dt>
+        <dd>
+<span class="refAuthor">Schaad, J.</span>, <span class="refTitle">"CBOR Object Signing and Encryption (COSE): Structures and Process"</span>, <span class="seriesInfo">STD 96</span>, <span class="seriesInfo">RFC 9052</span>, <span class="seriesInfo">DOI 10.17487/RFC9052</span>, <time datetime="2022-08" class="refDate">August 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9052">https://www.rfc-editor.org/rfc/rfc9052</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9053">[RFC9053]</dt>
+        <dd>
+<span class="refAuthor">Schaad, J.</span>, <span class="refTitle">"CBOR Object Signing and Encryption (COSE): Initial Algorithms"</span>, <span class="seriesInfo">RFC 9053</span>, <span class="seriesInfo">DOI 10.17487/RFC9053</span>, <time datetime="2022-08" class="refDate">August 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9053">https://www.rfc-editor.org/rfc/rfc9053</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9459">[RFC9459]</dt>
+        <dd>
+<span class="refAuthor">Housley, R.</span> and <span class="refAuthor">H. Tschofenig</span>, <span class="refTitle">"CBOR Object Signing and Encryption (COSE): AES-CTR and AES-CBC"</span>, <span class="seriesInfo">RFC 9459</span>, <span class="seriesInfo">DOI 10.17487/RFC9459</span>, <time datetime="2023-09" class="refDate">September 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9459">https://www.rfc-editor.org/rfc/rfc9459</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9964">[RFC9964]</dt>
+      <dd>
+<span class="refAuthor">Prorock, M.</span> and <span class="refAuthor">O. Steele</span>, <span class="refTitle">"ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)"</span>, <span class="seriesInfo">RFC 9964</span>, <span class="seriesInfo">DOI 10.17487/RFC9964</span>, <time datetime="2026-05" class="refDate">May 2026</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9964">https://www.rfc-editor.org/rfc/rfc9964</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="sec-informative-references">
+<section id="section-10.2">
+        <h3 id="name-informative-references">
+<a href="#section-10.2" class="section-number selfRef">10.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="CIRG">[CIRG]</dt>
+        <dd>
+<span class="refAuthor">Cryptography Incident Review Group</span>, <span class="refTitle">"Initial Assessment of Anthropic's Findings on Lattice Cryptography"</span>, <time datetime="2026-11-30" class="refDate">30 November 2026</time>, <span>&lt;<a href="https://cirg.org/statements/1/">https://cirg.org/statements/1/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="CNSA2">[CNSA2]</dt>
+        <dd>
+<span class="refAuthor">National Security Agency</span>, <span class="refTitle">"Announcing the Commercial National Security Algorithm Suite 2.0"</span>, <time datetime="2022-09" class="refDate">September 2022</time>, <span>&lt;<a href="https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF">https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="HQC-COSE-KEM">[HQC-COSE-KEM]</dt>
+        <dd>
+<span class="refAuthor">Tschofenig, H.</span> and <span class="refAuthor">T. Reddy</span>, <span class="refTitle">"Hamming Quasi-Cyclic (HQC) Key Encapsulation Mechanisms for COSE"</span>, <span class="seriesInfo">Work in Progress, draft-reddy-cose-hqc-kem (not yet submitted)</span>, <time datetime="2026-10" class="refDate">October 2026</time>, <span>&lt;<a href="https://hannestschofenig.github.io/draft-reddy-cose-hqc-kem/draft-reddy-cose-hqc-kem.html">https://hannestschofenig.github.io/draft-reddy-cose-hqc-kem/draft-reddy-cose-hqc-kem.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.becker-cnsa2-tls-profile">[I-D.becker-cnsa2-tls-profile]</dt>
+        <dd>
+<span class="refAuthor">Becker, A.</span> and <span class="refAuthor">M. J. Jenkins</span>, <span class="refTitle">"Commercial National Security Algorithm (CNSA) Suite 2.0 Profile for TLS 1.3"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-becker-cnsa2-tls-profile-07</span>, <time datetime="2026-12-06" class="refDate">6 December 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-becker-cnsa2-tls-profile-07">https://datatracker.ietf.org/doc/html/draft-becker-cnsa2-tls-profile-07</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-cose-falcon">[I-D.ietf-cose-falcon]</dt>
+        <dd>
+<span class="refAuthor">Prorock, M.</span>, <span class="refAuthor">Steele, O.</span>, and <span class="refAuthor">H. Tschofenig</span>, <span class="refTitle">"FN-DSA for JOSE and COSE"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-cose-falcon-05</span>, <time datetime="2026-11-02" class="refDate">2 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-cose-falcon-05">https://datatracker.ietf.org/doc/html/draft-ietf-cose-falcon-05</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-cose-pqc-kem">[I-D.ietf-cose-pqc-kem]</dt>
+        <dd>
+<span class="refAuthor">Reddy.K, T.</span>, <span class="refAuthor">Banerjee, A.</span>, and <span class="refAuthor">H. Tschofenig</span>, <span class="refTitle">"Post-Quantum Key Encapsulation Mechanisms (PQ KEMs) for COSE"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-cose-pqc-kem-01</span>, <time datetime="2026-11-23" class="refDate">23 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-cose-pqc-kem-01">https://datatracker.ietf.org/doc/html/draft-ietf-cose-pqc-kem-01</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-hpke-hpke">[I-D.ietf-hpke-hpke]</dt>
+        <dd>
+<span class="refAuthor">Barnes, R.</span>, <span class="refAuthor">Bhargavan, K.</span>, <span class="refAuthor">Lipp, B.</span>, and <span class="refAuthor">C. A. Wood</span>, <span class="refTitle">"Hybrid Public Key Encryption"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-hpke-hpke-06</span>, <time datetime="2026-10-28" class="refDate">28 October 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-hpke-hpke-06">https://datatracker.ietf.org/doc/html/draft-ietf-hpke-hpke-06</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-hpke-pq">[I-D.ietf-hpke-pq]</dt>
+        <dd>
+<span class="refAuthor">Barnes, R.</span> and <span class="refAuthor">D. Connolly</span>, <span class="refTitle">"Post-Quantum and Post-Quantum/Traditional Hybrid Algorithms for HPKE"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-hpke-pq-05</span>, <time datetime="2026-07-06" class="refDate">6 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-hpke-pq-05">https://datatracker.ietf.org/doc/html/draft-ietf-hpke-pq-05</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.reddy-cose-hpke-hqc">[I-D.reddy-cose-hpke-hqc]</dt>
+        <dd>
+<span class="refAuthor">Tschofenig, H.</span> and <span class="refAuthor">T. Reddy.K</span>, <span class="refTitle">"Hamming Quasi-Cyclic (HQC) Ciphersuites for COSE-HPKE"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-reddy-cose-hpke-hqc-00</span>, <time datetime="2026-10-14" class="refDate">14 October 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-reddy-cose-hpke-hqc-00">https://datatracker.ietf.org/doc/html/draft-reddy-cose-hpke-hqc-00</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.reddy-hpke-hqc">[I-D.reddy-hpke-hqc]</dt>
+        <dd>
+<span class="refAuthor">Tschofenig, H.</span> and <span class="refAuthor">T. Reddy.K</span>, <span class="refTitle">"Hamming Quasi-Cyclic (HQC) Key Encapsulation Mechanisms for Hybrid Public Key Encryption (HPKE)"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-reddy-hpke-hqc-01</span>, <time datetime="2026-10-14" class="refDate">14 October 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-reddy-hpke-hqc-01">https://datatracker.ietf.org/doc/html/draft-reddy-hpke-hqc-01</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="JOINT-STATEMENT">[JOINT-STATEMENT]</dt>
+        <dd>
+<span class="refAuthor">Office of the National Cyber Director</span>, <span class="refAuthor">National Security Agency</span>, and <span class="refAuthor">Cybersecurity and Infrastructure Security Agency</span>, <span class="refTitle">"Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities"</span>, <time datetime="2026-12-02" class="refDate">2 December 2026</time>, <span>&lt;<a href="https://www.whitehouse.gov/wp-content/uploads/2026/12/Encryption-Statement.pdf">https://www.whitehouse.gov/wp-content/uploads/2026/12/Encryption-Statement.pdf</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="NISTIR8547">[NISTIR8547]</dt>
+        <dd>
+<span class="refAuthor">Moody, D.</span>, <span class="refAuthor">Perlner, R.</span>, <span class="refAuthor">Regenscheid, A.</span>, <span class="refAuthor">Robinson, A.</span>, and <span class="refAuthor">D. Cooper</span>, <span class="refTitle">"Transition to Post-Quantum Cryptography Standards"</span>, <span class="seriesInfo">NIST IR 8547</span>, <span class="seriesInfo">DOI 10.6028/NIST.IR.8547</span>, <time datetime="2026-10" class="refDate">October 2026</time>, <span>&lt;<a href="https://doi.org/10.6028/NIST.IR.8547">https://doi.org/10.6028/NIST.IR.8547</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="NSA-PQC">[NSA-PQC]</dt>
+        <dd>
+<span class="refAuthor">National Security Agency</span>, <span class="refTitle">"Immediate Actions to Push Toward Post-Quantum"</span>, <span class="seriesInfo">Cybersecurity Advisory PP-26-4956</span>, <time datetime="2026-12" class="refDate">December 2026</time>, <span>&lt;<a href="https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF">https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9794">[RFC9794]</dt>
+        <dd>
+<span class="refAuthor">Driscoll, F.</span>, <span class="refAuthor">Parsons, M.</span>, and <span class="refAuthor">B. Hale</span>, <span class="refTitle">"Terminology for Post-Quantum Traditional Hybrid Schemes"</span>, <span class="seriesInfo">RFC 9794</span>, <span class="seriesInfo">DOI 10.17487/RFC9794</span>, <time datetime="2025-06" class="refDate">June 2025</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9794">https://www.rfc-editor.org/rfc/rfc9794</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9958">[RFC9958]</dt>
+      <dd>
+<span class="refAuthor">Banerjee, A.</span>, <span class="refAuthor">Reddy.K, T.</span>, <span class="refAuthor">Schoinianakis, D.</span>, <span class="refAuthor">Hollebeek, T.</span>, and <span class="refAuthor">M. Ounsworth</span>, <span class="refTitle">"Post-Quantum Cryptography for Engineers"</span>, <span class="seriesInfo">RFC 9958</span>, <span class="seriesInfo">DOI 10.17487/RFC9958</span>, <time datetime="2026-06" class="refDate">June 2026</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9958">https://www.rfc-editor.org/rfc/rfc9958</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="cddl">
+<section id="appendix-A">
+      <h2 id="name-cddl">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-cddl" class="section-name selfRef">CDDL</a>
+      </h2>
+<p id="appendix-A-1">The following CDDL <span>[<a href="#RFC8610" class="cite xref">RFC8610</a>]</span> extends the CDDL in
+<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-suit-mti-23#appendix-A" class="relref">Appendix A</a> of [<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span> with the profiles defined in this
+document. The rules whose names start with "alg-" stand for COSE
+algorithm identifiers that have not yet been assigned (see
+<a href="#codepoints" class="auto internal xref">Section 4.5</a>).<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<div class="lang-cddl sourcecode" id="appendix-A-2">
+<pre>
+SUIT_COSE_tool_tweak /= suit-sha256-slhdsa128s-a256kw-a256ctr
+SUIT_COSE_tool_tweak /= suit-sha384-mldsa87es384-hpke10ke-a256gcm
+SUIT_COSE_tool_tweak /= suit-sha256-mldsa65-hpke12ke-a128ctr
+SUIT_COSE_tool_tweak /= suit-sha384-mldsa87-hpke13ke-a256gcm
+
+SUIT_COSE_Profiles /= SUIT_COSE_Profile_SLHDSA128S_A256KW_A256CTR
+SUIT_COSE_Profiles /= SUIT_COSE_Profile_MLDSA87ES384_HPKE10KE_A256GCM
+SUIT_COSE_Profiles /= SUIT_COSE_Profile_MLDSA65_HPKE12KE_A128CTR
+SUIT_COSE_Profiles /= SUIT_COSE_Profile_MLDSA87_HPKE13KE_A256GCM
+
+suit-sha256-slhdsa128s-a256kw-a256ctr =
+    [-16, alg-slh-dsa-sha2-128s, -5, -65532]
+suit-sha384-mldsa87es384-hpke10ke-a256gcm =
+    [-43, alg-ml-dsa-87-es384, alg-hpke-10-ke, 3]
+suit-sha256-mldsa65-hpke12ke-a128ctr =
+    [-16, -49, alg-hpke-12-ke, -65534]
+suit-sha384-mldsa87-hpke13ke-a256gcm =
+    [-43, -50, alg-hpke-13-ke, 3]
+
+SUIT_COSE_Profile_SLHDSA128S_A256KW_A256CTR =
+    SUIT_COSE_Profile&lt;alg-slh-dsa-sha2-128s,-65532&gt;
+    .and COSE_Messages
+SUIT_COSE_Profile_MLDSA87ES384_HPKE10KE_A256GCM =
+    SUIT_COSE_Profile&lt;alg-ml-dsa-87-es384,3&gt; .and COSE_Messages
+SUIT_COSE_Profile_MLDSA65_HPKE12KE_A128CTR =
+    SUIT_COSE_Profile&lt;-49,-65534&gt; .and COSE_Messages
+SUIT_COSE_Profile_MLDSA87_HPKE13KE_A256GCM =
+    SUIT_COSE_Profile&lt;-50,3&gt; .and COSE_Messages
+</pre><a href="#appendix-A-2" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="open-issues">
+<section id="appendix-B">
+      <h2 id="name-open-issues">
+<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-open-issues" class="section-name selfRef">Open Issues</a>
+      </h2>
+<p id="appendix-B-1">This appendix is to be removed before publication.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="appendix-B-2">
+<li id="appendix-B-2.1">
+          <p id="appendix-B-2.1.1">SLH-DSA parameter set. This version uses SLH-DSA-SHA2-128s, which
+is one of the two parameter sets with a COSE registration in
+progress and needs only SHA-256. SLH-DSA-SHA2-256s, as an alternative,
+uses a signature with 29,792 bytes instead of 7,856. It
+additionally requires SHA-512, and it has no COSE algorithm
+identifier.<a href="#appendix-B-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-2.2">
+          <p id="appendix-B-2.2.1">Number and status of profiles. All four profiles are registered as
+MANDATORY for authors, following <span>[<a href="#I-D.ietf-suit-mti" class="cite xref">I-D.ietf-suit-mti</a>]</span>. The
+registry does not allow a profile to move from <span class="bcp14">OPTIONAL</span> to
+MANDATORY later. Whether authoring tools can be expected to
+implement ten profiles needs discussion.<a href="#appendix-B-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-2.3">
+          <p id="appendix-B-2.3.1">A lighter profile for constrained devices. The profile in
+<a href="#profile-pq-light" class="auto internal xref">Section 4.3</a> uses ML-DSA-65 with HPKE-12-KE (ML-KEM-768).
+A profile with ML-DSA-44 and HPKE-11-KE (ML-KEM-512) would reduce
+the signature from 3,309 to 2,420 bytes and the encapsulated key
+from 1,088 to 768 bytes, at NIST security categories 2 and 1.
+Whether such a profile should be defined in addition needs
+discussion. <span>[<a href="#CIRG" class="cite xref">CIRG</a>]</span> recommends the highest security level an
+application can support, which argues against it.<a href="#appendix-B-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-2.4">
+          <p id="appendix-B-2.4.1">Digest algorithm. ML-DSA, ML-KEM and the HPKE key derivation
+function used with them are all built on Keccak. A profile that
+uses SHAKE256 (-45) as its digest would allow a recipient to omit
+SHA-2 entirely. On the other hand, SHA-256 is hardware accelerated
+on many microcontrollers.<a href="#appendix-B-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-2.5">
+          <p id="appendix-B-2.5.1">PQ/T hybrid profiles. With P-256 and Curve25519 excluded, the only
+hybrid profile is at category 5 with P-384. A second hybrid profile
+for constrained devices could use ML-DSA-65-ES384, but
+<span>[<a href="#I-D.ietf-cose-hpke-pq-pqt" class="cite xref">I-D.ietf-cose-hpke-pq-pqt</a>]</span> defines no hybrid KEM that pairs
+ML-KEM-768 with P-384.<a href="#appendix-B-2.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-2.6">
+          <p id="appendix-B-2.6.1">CNSA 2.0. The suit-sha384-mldsa87-hpke13ke-a256gcm profile does not
+yet fully match CNSA 2.0. HPKE-13-KE uses SHAKE256 as its key
+derivation function. CNSA 2.0 allows SHA-3 for internal hardware
+functionality only <span>[<a href="#NSA-PQC" class="cite xref">NSA-PQC</a>]</span>, and the CNSA 2.0 profile for TLS
+<span>[<a href="#I-D.becker-cnsa2-tls-profile" class="cite xref">I-D.becker-cnsa2-tls-profile</a>]</span> requires HKDF with SHA-384. HPKE
+itself supports ML-KEM-1024 with HKDF-SHA384 and AES-256-GCM
+<span>[<a href="#I-D.ietf-hpke-pq" class="cite xref">I-D.ietf-hpke-pq</a>]</span>, but <span>[<a href="#I-D.ietf-cose-hpke-pq-pqt" class="cite xref">I-D.ietf-cose-hpke-pq-pqt</a>]</span> registers no
+COSE algorithm for this combination. It would have to be added
+there if the profile is to conform to CNSA 2.0.<a href="#appendix-B-2.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-2.7">
+          <p id="appendix-B-2.7.1">The value of "recipient_extra_info". This version sets it to 'SUIT
+Payload Encryption' but leaving it empty would be simpler for generic
+COSE-HPKE libraries.<a href="#appendix-B-2.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-2.8">
+          <p id="appendix-B-2.8.1">ML-KEM without HPKE. <span>[<a href="#I-D.ietf-cose-pqc-kem" class="cite xref">I-D.ietf-cose-pqc-kem</a>]</span> defines
+ML-KEM-512+A128KW and related algorithms that fit the existing
+ES-DH structure more directly. This version uses HPKE only.<a href="#appendix-B-2.8.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-2.9">
+          <p id="appendix-B-2.9.1">Examples with test vectors are missing.<a href="#appendix-B-2.9.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-2.10">
+          <p id="appendix-B-2.10.1">There is no reference implementation of HPKE-based content key
+distribution for SUIT payload encryption with COSE yet.<a href="#appendix-B-2.10.1" class="pilcrow">¶</a></p>
+</li>
+      </ol>
+</section>
+</div>
+<div id="acknowledgments">
+<section id="appendix-C">
+      <h2 id="name-acknowledgments">
+<a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
+      </h2>
+<p id="appendix-C-1">We would like to thank the SUIT working group chairs, Akira Tsukamoto
+and Jacqueline McCall, as well as our IETF Security Area Director
+Deb Cooley for prompting this work, and the participants of the
+SUIT working group for the discussion on the mailing list.<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-D">
+      <h2 id="name-authors-addresses">
+<a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Brendan Moran</span></div>
+<div dir="auto" class="left"><span class="org">Arm Limited</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:brendan.moran.ietf@gmail.com" class="email">brendan.moran.ietf@gmail.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Hannes Tschofenig</span></div>
+<div dir="auto" class="left"><span class="org">University of the Bundeswehr Munich</span></div>
+<div dir="auto" class="left">
+<span class="postal-code">85577</span> <span class="locality">Neubiberg</span>
+</div>
+<div dir="auto" class="left"><span class="country-name">Germany</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:hannes.tschofenig@gmx.net" class="email">hannes.tschofenig@gmx.net</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Michael Richardson</span></div>
+<div dir="auto" class="left"><span class="org">Sandelman Software Works</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:mcr+ietf@sandelman.ca" class="email">mcr+ietf@sandelman.ca</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Russ Housley</span></div>
+<div dir="auto" class="left"><span class="org">Vigil Security, LLC</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:housley@vigilsec.com" class="email">housley@vigilsec.com</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
