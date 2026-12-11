@@ -9,8 +9,8 @@ submissiontype: IETF
 consensus: true
 
 ipr: trust200902
-area: Security
-workgroup: SUIT
+area: "Security"
+workgroup: "Software Updates for Internet of Things"
 keyword:
   - SUIT
   - firmware update
