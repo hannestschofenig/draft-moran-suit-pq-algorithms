@@ -3,7 +3,7 @@ v: 3
 
 title: "Post-Quantum Cryptographic Algorithms for Internet of Things (IoT) Firmware Updates"
 abbrev: "PQ Algorithms for SUIT"
-docname: draft-moran-suit-pq-algorithms-00
+docname: draft-moran-suit-pq-algorithms-latest
 category: std
 submissiontype: IETF
 consensus: true
